@@ -22,6 +22,7 @@ import { InteractionSettlement } from "./session/interaction-settlement.js"
 import { SessionSchema } from "./session/schema.js"
 import { SessionStore } from "./session/store.js"
 import { SessionSide } from "./session/side.js"
+import { PermissionOwn } from "./permission/own.js"
 import { PermissionPolicy } from "./permission/policy.js"
 import { PermissionSaved } from "./permission/saved.js"
 import { PluginHooks } from "./plugin/hooks.js"
@@ -303,6 +304,8 @@ const layer = Layer.effect(
       return {
         side: !!session.fork && (yield* sessions.sideParent(sessionID)) !== undefined,
         policy: PermissionPolicy.fromRules(agent?.permissions ?? missingAgentPermissions, session.permissions ?? []),
+        agent: agent?.permissions ?? missingAgentPermissions,
+        session: session.permissions ?? [],
       }
     })
 
@@ -352,7 +355,8 @@ const layer = Layer.effect(
       const policy = ManagedPolicy.toolPolicy(statements, input, evaluationOptions)
       if (policy?.effect === "deny") return { effect: "deny" as const, message: policy.message, policy: base }
       const saveDenied = ManagedPolicy.saveDenied(statements, input, evaluationOptions)
-      const effective = saveDenied ? base : PermissionPolicy.fallback(base, yield* savedPolicy())
+      const approved = saveDenied ? PermissionPolicy.empty : yield* savedPolicy()
+      const effective = PermissionPolicy.fallback(base, approved)
       const effect = PermissionPolicy.evaluateAll(effective, input.action, input.resources, evaluationOptions)
       const event = yield* hooks.trigger("permission", "evaluate", {
         sessionID: input.sessionID,
@@ -361,6 +365,19 @@ const layer = Layer.effect(
         resources: input.resources,
         metadata: input.metadata,
         source: row(input.source),
+        paths: PermissionPolicy.pathActions.some((action) => action === input.action)
+          ? input.resources.map((resource) => aliases?.(resource)[0] ?? resource)
+          : undefined,
+        own: PermissionOwn.rulesFor(
+          configuration.agent,
+          configuration.session,
+          input.action,
+          input.resources,
+          evaluationOptions,
+        ),
+        saved:
+          input.resources.length > 0 &&
+          PermissionPolicy.evaluateAll(approved, input.action, input.resources, evaluationOptions) === "allow",
         effect,
       })
       const unattended = yield* Unattended
@@ -373,13 +390,17 @@ const layer = Layer.effect(
           policy: effective,
         }
       }
-      const save = saveDenied ? undefined : input.save
+      const save = saveDenied || event.once ? undefined : input.save
       if (event.effect !== "ask" || unattended === undefined)
         return { effect: event.effect, message: event.message, policy: effective, save, aliases }
       // When an evaluate hook downgraded `allow` to `ask`, unattended rules must explicitly allow the request
       // rather than inheriting the pre-hook `allow` from `effective`.
-      const settled =
-        effect === "ask" ? PermissionPolicy.override(effective, unattended) : PermissionPolicy.fromRules(unattended)
+      // What is asked about every time needs somebody there every time.
+      const settled = event.once
+        ? PermissionPolicy.empty
+        : effect === "ask"
+          ? PermissionPolicy.override(effective, unattended)
+          : PermissionPolicy.fromRules(unattended)
       if (
         (effect === "ask" || input.resources.length > 0) &&
         PermissionPolicy.evaluateAll(settled, input.action, input.resources, evaluationOptions) === "allow"

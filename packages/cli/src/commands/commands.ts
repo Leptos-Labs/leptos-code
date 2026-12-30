@@ -47,13 +47,8 @@ const serverURLFlag = (description: string) =>
 
 const PermissionParams = {
   auto: Flag.Boolean("auto").pipe(
-    Flag.withDescription("Auto-approve permissions that are not explicitly denied"),
+    Flag.withDescription("Start in auto mode: go on without asking, except where that could hurt"),
     Flag.withDefault(false),
-  ),
-  yolo: Flag.Boolean("yolo").pipe(Flag.withDefault(false), Flag.withHidden),
-  dangerouslySkipPermissions: Flag.Boolean("dangerously-skip-permissions").pipe(
-    Flag.withDefault(false),
-    Flag.withHidden,
   ),
 }
 

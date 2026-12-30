@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Effect, Exit, Queue, Scope, Stream } from "effect"
+import { Mode } from "../../src/mode.js"
 import { modeFor } from "../../src/remote/mode.js"
 import { nameOf, remotePlugin, websiteCommands, type Core } from "../../src/remote/plugin.js"
 import { SignIn } from "../../src/signin.js"
@@ -183,15 +184,31 @@ test("a question too long to show can't be allowed from the website", async () =
 test("the website never turns auto mode on", async () => {
   const { web, app, sessions } = await shared()
   await until(() => web.info().commands)
-  expect(web.info().commands.map((one: any) => one.id)).toEqual(["plan", "compact", "undo", "redo", "status", "rename", "fork", "remote", "review", "mine"])
+  expect(web.info().commands.map((one: any) => one.id)).toEqual(["plan", "auto", "compact", "undo", "redo", "status", "rename", "fork", "remote", "review", "mine"])
   for (const text of ["", "on", "off", "yes"]) web.command({ type: "do", id: "auto", text })
   web.command({ type: "do", id: "Login", text: "" })
   web.command({ type: "do", id: "mine", text: "now" })
   await until(() => app.did("command").length)
   expect(app.did("command")).toMatchObject([{ name: "mine", text: "now" }])
   expect(sessions.get(ID).agent).toBe("build")
-  expect(websiteCommands([{ name: "AUTO" }, { name: "plan" }]).filter((one) => /auto/i.test(one.id) || one.custom)).toEqual([])
+  expect(Mode.isAuto(ID)).toBe(false)
+  expect(web.info().mode).toBe("build")
+  expect(websiteCommands([{ name: "AUTO" }, { name: "auto" }, { name: "plan" }]).filter((one) => one.custom)).toEqual([])
   for (const text of ["on", "", "off"]) for (const now of ["build", "plan"] as const) expect(modeFor("auto", text, now)).toBeUndefined()
+})
+
+test("auto mode of the terminal shows on the website, which can stop it and brings it to no other session", async () => {
+  const { web, app, sessions } = await shared()
+  await until(() => web.info().commands)
+  cleanups.push(() => Mode.turnOff(ID))
+  Mode.set(ID, true)
+  await until(() => web.info().mode === "auto")
+  web.command({ type: "new" })
+  await until(() => app.did("create").length)
+  for (const id of sessions.keys()) if (id !== ID) expect(Mode.isAuto(id)).toBe(false)
+  web.command({ type: "do", id: "auto", text: "on" }, [...web.sessions.keys()][0])
+  await until(() => !Mode.isAuto(ID))
+  await until(() => web.info([...web.sessions.keys()][0]).mode === "build")
 })
 
 test("plan, model and reasoning level", async () => {

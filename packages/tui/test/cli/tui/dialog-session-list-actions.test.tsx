@@ -12,7 +12,6 @@ import { DataProvider } from "../../../src/context/data"
 import { Keymap } from "../../../src/context/keymap"
 import { LocalProvider, useLocal } from "../../../src/context/local"
 import { LocationProvider } from "../../../src/context/location"
-import { PermissionProvider } from "../../../src/context/permission"
 import { RouteProvider } from "../../../src/context/route"
 import { TuiAppProvider } from "../../../src/context/runtime"
 import { SessionTabsProvider } from "../../../src/context/session-tabs"
@@ -92,21 +91,19 @@ async function renderSessionList(
                       }
                     >
                       <ClientProvider api={createApi(calls.fetch)}>
-                        <PermissionProvider>
-                          <DataProvider directory={directory}>
-                            <LocationProvider>
-                              <SessionTabsProvider>
-                                <ThemeProvider mode="dark" source={emptyThemeSource}>
-                                  <LocalProvider>
-                                    <DialogProvider>
-                                      <Probe />
-                                    </DialogProvider>
-                                  </LocalProvider>
-                                </ThemeProvider>
-                              </SessionTabsProvider>
-                            </LocationProvider>
-                          </DataProvider>
-                        </PermissionProvider>
+                        <DataProvider directory={directory}>
+                          <LocationProvider>
+                            <SessionTabsProvider>
+                              <ThemeProvider mode="dark" source={emptyThemeSource}>
+                                <LocalProvider>
+                                  <DialogProvider>
+                                    <Probe />
+                                  </DialogProvider>
+                                </LocalProvider>
+                              </ThemeProvider>
+                            </SessionTabsProvider>
+                          </LocationProvider>
+                        </DataProvider>
                       </ClientProvider>
                     </RouteProvider>
                   </ToastProvider>

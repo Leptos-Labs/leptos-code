@@ -24,9 +24,12 @@ import { useToast } from "../ui/toast"
 import { useRoute } from "./route"
 import { useClient } from "./client"
 import { useData } from "./data"
-import { usePermission } from "./permission"
+import { createAutoMode } from "./auto-mode"
 import { useLocation } from "./location"
 import { parse } from "../util/model"
+
+const BUILD = "build"
+const AUTO = "auto mode"
 
 export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
   name: "Local",
@@ -41,12 +44,12 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     const paths = useTuiPaths()
     const args = useArgs()
     const event = useEvent()
-    const permission = usePermission()
     const location = useLocation()
     // A focused embedded session (such as a /btw side panel) receives model and variant changes instead of the route.
     const [focusedSession, setFocusedSession] = createSignal<string>()
     const routedSessionID = () => (route.data.type === "session" ? route.data.sessionID : undefined)
     const activeSessionID = () => focusedSession() ?? routedSessionID()
+    const auto = createAutoMode(activeSessionID)
     const isSide = (sessionID: string | undefined) =>
       sessionID !== undefined && data.session.sideParent(sessionID) !== undefined
     createEffect(
@@ -150,11 +153,15 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
           batch(() => {
             const current = this.current()
             if (!current) return
-            let next = agents().findIndex((agent) => agent.id === current.id) + direction
-            if (next < 0) next = agents().length - 1
-            if (next >= agents().length) next = 0
-            const value = agents()[next]
-            this.set(value.id)
+            // Auto mode is one more place in the row: Build, Plan, Auto, and then the user's own agents.
+            const ids: string[] = agents().map((agent) => agent.id)
+            const plan = ids.indexOf("plan")
+            const row = ids.includes(BUILD) ? ids.toSpliced(plan < 0 ? 1 : plan + 1, 0, AUTO) : ids
+            const at = row.indexOf(auto.isOn() ? AUTO : current.id)
+            const next = row[(at + direction + row.length) % row.length]
+            if (isSide(activeSessionID())) return
+            this.set(next === AUTO ? BUILD : next)
+            auto.set(next === AUTO)
           })
         },
         color(id: string) {
@@ -661,7 +668,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       model,
       agent,
       session,
-      permission,
+      auto,
     }
     return result
   },

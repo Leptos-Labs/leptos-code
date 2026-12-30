@@ -385,6 +385,7 @@ export function createDialogApi(
             <DialogConfirm
               title={options.title}
               message={options.message}
+              active={options.active}
               label={options.label}
               onConfirm={() => done(true)}
               onCancel={() => done(false)}

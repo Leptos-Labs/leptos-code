@@ -16,6 +16,7 @@ import type { SessionInbox } from "@opencode/schema/session-inbox"
 import { SessionMessage } from "@opencode/schema/session-message"
 import { Effect, Exit, Option, Queue, Schedule, Scope, Stream } from "effect"
 import { SignIn } from "../signin.js"
+import { Mode } from "../mode.js"
 import { modeFor, modeOf } from "./mode.js"
 import { openRemote, type About, type Command, type Link, type Pace } from "./open.js"
 import { Remote, type Shared } from "./rpc.js"
@@ -74,6 +75,7 @@ const ANSWERED = "The user answers this with a message: it comes next."
 // The website's words for these are its own; the texts are for an older one.
 const OWN: readonly { readonly id: string; readonly about: string; readonly takesText: boolean }[] = [
   { id: "plan", about: "only look and make a plan, or stop that", takesText: false },
+  { id: "auto", about: "stop auto mode: only the terminal starts it", takesText: false },
   { id: "compact", about: "sum the talk up, to make room", takesText: false },
   { id: "undo", about: "take back your last message and what it did to files", takesText: false },
   { id: "redo", about: "undo that", takesText: false },
@@ -275,6 +277,8 @@ export const remotePlugin = <R>(core: Effect.Effect<Core, never, R>, pace: Pace 
           const agent = modeFor(id, text, modeOf(session))
           if (agent) yield* ctx.session.switchAgent({ sessionID, agent: Agent.ID.make(agent) })
         }
+        // (whatever it sends along)
+        if (id === "auto") Mode.turnOff(sessionID)
         if (id === "compact") yield* ctx.session.compact({ sessionID })
         if (id === "undo") yield* undo(share)
         if (id === "redo") {
@@ -294,10 +298,10 @@ export const remotePlugin = <R>(core: Effect.Effect<Core, never, R>, pace: Pace 
         if (id === "remote") run(stop(share))
       })
 
-      // One like this one, but auto mode is never brought along: only the terminal turns that on.
+      // One like this one. Auto mode belongs to one session, so it isn't brought along: only the terminal turns it on.
       const another = Effect.fn("LeptosRemote.another")(function* ({ sessionID }: Share) {
         const { location, model, agent } = yield* ctx.session.get({ sessionID })
-        const next = yield* ctx.session.create({ location, model, agent: modeOf({ agent }) === "auto" ? undefined : agent })
+        const next = yield* ctx.session.create({ location, model, agent })
         yield* open(next.id, "")
       })
 
@@ -466,6 +470,15 @@ export const remotePlugin = <R>(core: Effect.Effect<Core, never, R>, pace: Pace 
       yield* ctx.event.subscribe({ types: EVENTS }).pipe(
         Stream.runForEach((event) => heard(event).pipe(logged(event.type))),
         Effect.forkScoped({ startImmediately: true }),
+      )
+      yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          Mode.watch((sessionID) => {
+            const share = mine(sessionID)
+            if (share) run(refresh(share).pipe(logged("auto mode")))
+          }),
+        ),
+        (unwatch) => Effect.sync(unwatch),
       )
       yield* resume().pipe(logged("sharing again"), Effect.forkScoped({ startImmediately: true }))
       yield* Effect.suspend(() => {

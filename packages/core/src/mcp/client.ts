@@ -646,6 +646,8 @@ export const connect = Effect.fnUntraced(function* (options: ConnectOptions) {
           cwd: McpStdio.resolveCwd(options.directory, target.config.cwd),
           environment: {
             ...(command === "opencode" || command === "leptos-code" ? { BUN_BE_BUN: "1" } : {}),
+            // (the environment of this process is added under it: a server gets no Leptos key that way)
+            LEPTOS_KEY: "",
             ...target.config.environment,
           },
         }).pipe(Effect.flatMap((transport) => initialize(transport, protocol)))

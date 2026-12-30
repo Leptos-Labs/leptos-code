@@ -4,6 +4,7 @@ import path from "path"
 import { Effect } from "effect"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
+import { Trust } from "@leptos/code/trust"
 import { Location } from "../location.js"
 import { Project } from "../project.js"
 import { AbsolutePath } from "../schema.js"
@@ -123,11 +124,11 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
           (name) => {
             const item = AbsolutePath.make(path.join(directory, name))
             if (entries && !entries.has(name.toLowerCase())) {
-              return Effect.succeed({ item, resolved: path.resolve(parent, name), missing: true })
+              return Effect.succeed({ item, parent, resolved: path.resolve(parent, name), missing: true })
             }
             return fs
               .resolve(path.join(parent, name))
-              .pipe(Effect.map((resolved) => ({ item, resolved, missing: false })))
+              .pipe(Effect.map((resolved) => ({ item, parent, resolved, missing: false })))
           },
           { concurrency: "unbounded" },
         )
@@ -145,7 +146,11 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     { concurrency: "unbounded" },
   )
   // Global sources must not re-enter through the project walk.
-  const visibleEntries = discovered.filter((entry) =>
+  // Settings of a folder that the user didn't say they trust are left out: they can start programs.
+  const isTrusted = (entry: (typeof discovered)[number]) =>
+    !Trust.SETTINGS.some((name) => name === path.basename(entry.item)) ||
+    Trust.has(global.data, entry.parent, global.home)
+  const visibleEntries = discovered.filter(isTrusted).filter((entry) =>
     globalEnabled
       ? !globalRoots.includes(entry.resolved) && !globalFiles.includes(entry.resolved)
       : !globalRoots.some((root) => entry.resolved === root || entry.resolved.startsWith(root + path.sep)),

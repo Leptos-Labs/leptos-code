@@ -344,6 +344,8 @@ export interface DialogAlertOptions {
 export interface DialogConfirmOptions {
   readonly title: string
   readonly message: string
+  /** Which button Enter presses at first; `confirm` when left out. */
+  readonly active?: "confirm" | "cancel"
   readonly label?: {
     readonly confirm?: string
     readonly cancel?: string
@@ -428,8 +430,8 @@ export interface KeymapCommand {
   readonly slash?: {
     readonly name: string
     readonly aliases?: string[]
-    /** Keeps the slash command in the prompt and passes its raw input to run. */
-    readonly arguments?: true
+    /** Keeps the slash command in the prompt and passes its raw input to run. `optional`: picking it runs it as it is. */
+    readonly arguments?: true | "optional"
   }
   /** Promotes the command in discovery UI. */
   readonly suggested?: boolean | (() => boolean)

@@ -42,6 +42,7 @@ import { ShellCapture } from "./shell/capture.js"
 import { ShellResult } from "./shell/result.js"
 import { ShellSelect } from "./shell/select.js"
 import { ToolOutput } from "./tool-output.js"
+import { Secrets } from "@leptos/code"
 
 export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Shell.NotFoundError", {
   id: Shell.ID,
@@ -824,7 +825,7 @@ const layer = () =>
         const last = ToolOutput.splitCharacter(bytes, to, running)
         const end = last && last.start === first && last.end !== undefined ? last.end : (last?.start ?? to)
         return {
-          output: bytes.toString("utf8", first, end),
+          output: Secrets.hide(bytes.toString("utf8", first, end)),
           cursor: offset + Math.max(first, end),
           size,
           truncated: false,

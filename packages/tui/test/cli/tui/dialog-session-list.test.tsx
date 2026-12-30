@@ -11,7 +11,6 @@ import { DataProvider, useData } from "../../../src/context/data"
 import { Keymap } from "../../../src/context/keymap"
 import { LocalProvider } from "../../../src/context/local"
 import { LocationProvider, useLocation } from "../../../src/context/location"
-import { PermissionProvider } from "../../../src/context/permission"
 import { RouteProvider, useRoute } from "../../../src/context/route"
 import { TuiAppProvider } from "../../../src/context/runtime"
 import { SessionTabsProvider } from "../../../src/context/session-tabs"
@@ -90,21 +89,19 @@ test("scopes sessions to the active session location", async () => {
                   <ToastProvider>
                     <RouteProvider>
                       <ClientProvider api={createApi(calls.fetch)}>
-                        <PermissionProvider>
-                          <DataProvider directory={process.cwd()}>
-                            <LocationProvider>
-                              <SessionTabsProvider>
-                                <ThemeProvider mode="dark" source={emptyThemeSource}>
-                                  <LocalProvider>
-                                    <DialogProvider>
-                                      <Probe />
-                                    </DialogProvider>
-                                  </LocalProvider>
-                                </ThemeProvider>
-                              </SessionTabsProvider>
-                            </LocationProvider>
-                          </DataProvider>
-                        </PermissionProvider>
+                        <DataProvider directory={process.cwd()}>
+                          <LocationProvider>
+                            <SessionTabsProvider>
+                              <ThemeProvider mode="dark" source={emptyThemeSource}>
+                                <LocalProvider>
+                                  <DialogProvider>
+                                    <Probe />
+                                  </DialogProvider>
+                                </LocalProvider>
+                              </ThemeProvider>
+                            </SessionTabsProvider>
+                          </LocationProvider>
+                        </DataProvider>
                       </ClientProvider>
                     </RouteProvider>
                   </ToastProvider>
@@ -182,21 +179,19 @@ test("finds and opens a session by exact ID", async () => {
                   <ToastProvider>
                     <RouteProvider>
                       <ClientProvider api={createApi(calls.fetch)}>
-                        <PermissionProvider>
-                          <DataProvider directory={process.cwd()}>
-                            <LocationProvider>
-                              <SessionTabsProvider>
-                                <ThemeProvider mode="dark" source={emptyThemeSource}>
-                                  <LocalProvider>
-                                    <DialogProvider>
-                                      <Probe />
-                                    </DialogProvider>
-                                  </LocalProvider>
-                                </ThemeProvider>
-                              </SessionTabsProvider>
-                            </LocationProvider>
-                          </DataProvider>
-                        </PermissionProvider>
+                        <DataProvider directory={process.cwd()}>
+                          <LocationProvider>
+                            <SessionTabsProvider>
+                              <ThemeProvider mode="dark" source={emptyThemeSource}>
+                                <LocalProvider>
+                                  <DialogProvider>
+                                    <Probe />
+                                  </DialogProvider>
+                                </LocalProvider>
+                              </ThemeProvider>
+                            </SessionTabsProvider>
+                          </LocationProvider>
+                        </DataProvider>
                       </ClientProvider>
                     </RouteProvider>
                   </ToastProvider>

@@ -42,3 +42,7 @@ if (!process.env.OPENCODE_TEST_HOME) {
 }
 
 process.env.NPM_CONFIG_AUDIT = "false"
+
+// (only now: what it loads reads the folders above)
+const { Trust } = await import("@leptos/code/trust")
+Trust.trustAllInTests()

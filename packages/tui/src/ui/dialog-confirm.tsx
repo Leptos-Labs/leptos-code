@@ -8,6 +8,7 @@ import { Locale } from "../util/locale"
 export type DialogConfirmProps = {
   title: string
   message: string
+  active?: "confirm" | "cancel"
   onConfirm?: () => void
   onCancel?: () => void
   label?: {
@@ -23,7 +24,7 @@ export function DialogConfirm(props: DialogConfirmProps) {
   const theme = useTheme().surface("dialog")
   const newDesigns = useNewDesigns()
   const [store, setStore] = createStore({
-    active: "confirm" as "confirm" | "cancel",
+    active: props.active ?? ("confirm" as "confirm" | "cancel"),
   })
 
   const choose = (key: "confirm" | "cancel") => {

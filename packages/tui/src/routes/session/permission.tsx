@@ -229,6 +229,13 @@ export function PermissionPrompt(props: {
                   <text fg={theme.text.base}>{current.title}</text>
                 </box>
               </Show>
+              <Show when={props.request.message}>
+                {(why) => (
+                  <box paddingLeft={2} flexShrink={0}>
+                    <text fg={theme.text.feedback.warning.base}>{why()}</text>
+                  </box>
+                )}
+              </Show>
             </box>
           )
 

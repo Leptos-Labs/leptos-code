@@ -15,6 +15,8 @@ type V2Event = EventSubscribeOutput
 type FormInfo = Extract<V2Event, { type: "form.created" }>["data"]["form"]
 const location = { directory: "/work tree", workspaceID: "wrk_1" }
 
+const setMode = mock((input: { sessionID: string; auto: boolean }, _options: unknown) => ok(input))
+
 function ok<T>(data: T) {
   return Promise.resolve(data)
 }
@@ -294,6 +296,7 @@ async function run(input: {
     }
   })()
   spyOn(sdk.event, "subscribe").mockImplementation((() => stream) as typeof sdk.event.subscribe)
+  spyOn(sdk, "rpc").mockImplementation((() => ({ set: setMode })) as never)
   spyOn(sdk.permission, "list").mockImplementation(() => ok([]) as never)
   spyOn(sdk.permission, "reply").mockImplementation(() => ok(undefined) as never)
   spyOn(sdk.session.form, "list").mockImplementation(
@@ -1088,7 +1091,7 @@ describe("runNonInteractivePrompt", () => {
     expect(await output).toMatchObject({ stdout: "", stderr: "", exitCode: 0 })
   })
 
-  test("--auto approves ordinary permission requests and rejects required ones", async () => {
+  test("--auto is for the server to decide: what it still asks about is rejected", async () => {
     const sdk = await run({
       auto: true,
       turn: (id) => [
@@ -1116,7 +1119,10 @@ describe("runNonInteractivePrompt", () => {
         settled(),
       ],
     })
-    expect(sdk.permission.reply).toHaveBeenCalledWith({ sessionID: "ses_1", requestID: "per_normal", decision: "once" })
+    expect(setMode).toHaveBeenCalledWith({ sessionID: "ses_1", auto: true }, { location })
+    expect(sdk.permission.reply).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionID: "ses_1", requestID: "per_normal", decision: "reject" }),
+    )
     expect(sdk.permission.reply).toHaveBeenCalledWith(
       expect.objectContaining({ sessionID: "ses_1", requestID: "per_req", decision: "reject" }),
     )

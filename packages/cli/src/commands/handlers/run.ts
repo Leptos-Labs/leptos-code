@@ -31,7 +31,7 @@ export default Runtime.handler(Commands.commands.run, (input) =>
           title: Option.getOrUndefined(input.title),
           archived: input.archived,
           thinking: input.thinking,
-          auto: input.auto || input.yolo || input.dangerouslySkipPermissions,
+          auto: input.auto,
         },
         controller.signal,
       ).then(() => resume(Effect.void))

@@ -125,6 +125,8 @@ import { GoalPlugin } from "./goal.js"
 import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
 import { LeptosPlugin } from "@leptos/code"
 import { LeptosRemotePlugin } from "./leptos-remote.js"
+import { LeptosAutoPlugin } from "./leptos-auto.js"
+import { LeptosTrustPlugin } from "./leptos-trust.js"
 import { PromptCacheKeyPlugin } from "./provider/prompt-cache-key.js"
 import { ProviderRefresh } from "./provider/refresh.js"
 import { DynamicProviderPlugin } from "./provider/dynamic.js"
@@ -244,6 +246,8 @@ const pre = [
   // The only provider: a repository can add none, so the key goes to nobody else.
   LeptosPlugin,
   LeptosRemotePlugin.Plugin,
+  LeptosAutoPlugin.Plugin,
+  LeptosTrustPlugin.Plugin,
   PromptCacheKeyPlugin,
   ...WebSearchPlugins,
   PatchTool.Plugin,
@@ -307,7 +311,12 @@ const post = [
 ] as const satisfies readonly InternalPlugin[]
 
 // Repository config must not switch off policy enforcement or Leptos, so plugin remove operations skip these IDs.
-export const guarded: ReadonlySet<string> = new Set([LeptosPlugin.id, ConfigPolicyPlugin.Plugin.id])
+export const guarded: ReadonlySet<string> = new Set([
+  LeptosPlugin.id,
+  LeptosAutoPlugin.Plugin.id,
+  LeptosTrustPlugin.Plugin.id,
+  ConfigPolicyPlugin.Plugin.id,
+])
 
 export const list = Effect.fn("PluginInternal.list")(function* () {
   // Capture only services; activation supplies the child Scope and batching context.

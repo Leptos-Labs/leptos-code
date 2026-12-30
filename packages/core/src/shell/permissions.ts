@@ -49,14 +49,12 @@ export const requests = Effect.fnUntraced(function* <E>(
     access.resolve({ path: directory, base: input.target, kind: "directory" }),
   )
   const external = FileAccess.externalDirectoryRequest([input.target, ...directories])
-  const command =
-    parsed.commands.length > 0 || input.once
-      ? {
-          action: "shell",
-          resources: parsed.commands.length > 0 ? parsed.commands.map((command) => command.resource) : [input.command],
-          save: parsed.commands.map((command) => command.save),
-        }
-      : undefined
+  // A command without a program, such as `A=1`, is asked for too: the rules decide whether it needs an answer.
+  const command = {
+    action: "shell",
+    resources: parsed.commands.length > 0 ? parsed.commands.map((command) => command.resource) : [input.command],
+    save: parsed.commands.map((command) => command.save),
+  }
   return [external, command].flatMap((request) =>
     request ? [{ ...request, save: input.once ? undefined : request.save }] : [],
   )

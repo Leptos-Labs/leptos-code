@@ -1,5 +1,6 @@
 export * as GrepTool from "./grep.js"
 
+import { SecretFiles } from "@leptos/code"
 import type { Context } from "@opencode/plugin/effect/plugin"
 import { ToolFailure } from "@opencode/ai/effect"
 import { Effect, Schema } from "effect"
@@ -109,6 +110,7 @@ export const Plugin = {
                 metadata: {
                   root: ".",
                   path: input.path,
+                  absolute: target.absolute,
                   include: input.include,
                   literal: input.literal,
                   caseSensitive: input.caseSensitive,
@@ -131,8 +133,12 @@ export const Plugin = {
                   limit,
                 }),
               )
+              // Reading a file with secrets asks; a search through its folder shows nothing of it.
+              const shown = SecretFiles.has(root)
+                ? result.items
+                : result.items.filter((match) => !SecretFiles.has(path.resolve(cwd, match.entry.path)))
               return {
-                matches: result.items.map((match) =>
+                matches: shown.map((match) =>
                   FileSystem.Match.make({
                     ...match,
                     entry: FileSystem.Entry.make({
