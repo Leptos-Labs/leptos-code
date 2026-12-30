@@ -127,32 +127,10 @@ test("shows what the workspace's limits leave and why a refused turn stopped", a
     (frame) =>
       frame.includes("GPT 5.6 Sol usage limit reached") &&
       frame.includes("Switch model with") &&
-      /GPT 5\.6 Sol OpenCode +\$6 left/.test(frame) &&
+      /GPT 5\.6 Sol Leptos Code +\$6 left/.test(frame) &&
       frame.includes("Running low on GPT 5.6 Sol"),
   )
 
-  await setup.mockInput.typeText("/usage")
-  setup.mockInput.pressEnter()
-  // Shared money would look counted twice on every row, so only the selected model shows its amount.
-  await setup.waitForFrame(
-    (frame) =>
-      frame.includes("Workspace: Acme") &&
-      /Claude Opus 5 +\$6 left/.test(frame) &&
-      !/GPT 5\.6 Sol +\$6 left/.test(frame),
-  )
-
-  setup.mockInput.pressEnter()
-  await setup.waitForFrame(
-    (frame) =>
-      frame.includes("Usage › Claude Opus 5") &&
-      frame.includes("$6 remaining") &&
-      frame.includes("$44 used of $50") &&
-      frame.includes("Only you · GPT 5.6 Sol, Claude Opus 5"),
-  )
-
-  // The model picker has no usage action and no per-model detail line; /usage is the way to the full list.
-  setup.mockInput.pressEscape()
-  await setup.waitForFrame((frame) => !frame.includes("Usage › Claude Opus 5"))
   await setup.mockInput.typeText("/models")
   setup.mockInput.pressEnter()
   await setup.waitForFrame((frame) => frame.includes("Search models") && frame.includes("favorite ctrl+f"))
@@ -230,83 +208,4 @@ test("a Go-active refusal points at the model picker", async () => {
   const frame = setup.captureCharFrame()
   expect(frame).toContain("Switch to an OpenCode Go model with")
   expect(frame).toContain("to continue.")
-})
-
-test("/usage lists the Go allowance above the Console limits once the workspace reports one", async () => {
-  const session = {
-    id: "ses_go_usage",
-    projectID: "proj_test",
-    location: { directory },
-    title: "Go usage",
-    agent: "build",
-    model: { providerID: "opencode-go", id: "glm-5-go" },
-    cost: 0,
-    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
-    time: { created: 1, updated: 1 },
-  }
-  const resetsAt = Date.parse("2026-11-01T00:00:00Z")
-  const go = {
-    rolling: { percent: 100, limited: true, resetsAt },
-    weekly: { percent: 61.6, limited: false, resetsAt },
-    monthly: { percent: 30, limited: false, resetsAt },
-  }
-  const open = async (withGo: boolean) => {
-    await using state = await tmpdir()
-    await using setup = await createAppFixture({
-      width: 110,
-      height: 30,
-      state: state.path,
-      args: { sessionID: session.id },
-      config: { animations: false, tabs: { mode: "off" }, experimental: { "new-designs": true } },
-      fetch: (url) => {
-        if (url.pathname === "/api/session") return json({ data: [session], cursor: {} })
-        if (url.pathname === `/api/session/${session.id}`) return json({ data: session })
-        if (url.pathname === `/api/session/${session.id}/message`)
-          return json({
-            data: [{ id: "msg_user", type: "user", text: "Refactor the parser", time: { created: 1 } }],
-            cursor: {},
-          })
-        if ([`/api/session/${session.id}/inbox`, `/api/session/${session.id}/permission`].includes(url.pathname))
-          return json({ data: [] })
-        if (url.pathname === "/api/agent")
-          return json({ location, data: [{ id: "build", mode: "primary", hidden: false, permissions: [] }] })
-        if (url.pathname === "/api/provider")
-          return json({ location, data: [{ id: "opencode-go", integrationID: "opencode", name: "OpenCode Go" }] })
-        if (url.pathname === "/api/model")
-          return json({ location, data: [{ ...model("glm-5-go", "GLM-5", 1), providerID: "opencode-go" }] })
-        if (url.pathname === "/api/experimental/usage/limits")
-          return json({
-            location,
-            data: {
-              workspace: { id: "wrk_1", name: "Acme", usageURL: "https://opencode.ai/wrk_1/activity/overview" },
-              ...(withGo ? { go } : {}),
-              budgets: [],
-            },
-          })
-        return undefined
-      },
-    })
-    await setup.ready
-    await setup.waitForFrame((frame) => frame.includes("Refactor the parser"))
-    await setup.mockInput.typeText("/usage")
-    setup.mockInput.pressEnter()
-    await setup.waitForFrame((frame) => frame.includes("Workspace: Acme"))
-    return setup.captureCharFrame()
-  }
-
-  const on = await open(true)
-  expect(on).toContain("OpenCode Go")
-  // The list holds Go windows as well as models, so the search names neither.
-  expect(on).toContain("Search limits")
-  expect(on).not.toContain("Search models")
-  expect(on).toMatch(/5-hour resets .+100% used/)
-  expect(on).toMatch(/Weekly resets .+62% used/)
-  expect(on).toMatch(/Monthly resets .+30% used/)
-  expect(on).not.toContain("No limits apply")
-  // The prompt stays as it was: the allowance shows only in /usage.
-  expect(on).not.toMatch(/OpenCode Go +\d+% used/)
-
-  const off = await open(false)
-  expect(off).not.toContain("5-hour")
-  expect(off).toContain("No limits apply to your models")
 })

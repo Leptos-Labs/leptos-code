@@ -220,17 +220,17 @@ test("Mini reports pending work and blockers until the footer is destroyed", asy
     const reports = Array.from(app.output.join("").matchAll(/\x1b\]7501;([^\x1b\x07]*)/g), (match) => match[1])
     expect(reports).toEqual([
       "?",
-      "state=idle:app=opencode",
-      "state=working:app=opencode",
-      "state=working:id=ses_mini:app=opencode",
-      expect.stringContaining("state=blocked:kind=question:app=opencode"),
-      expect.stringContaining("state=blocked:id=ses_mini:kind=question:app=opencode"),
-      expect.stringContaining("state=blocked:kind=permission:app=opencode"),
-      expect.stringContaining("state=blocked:id=ses_mini:kind=permission:app=opencode"),
-      "state=working:app=opencode",
-      "state=working:id=ses_mini:app=opencode",
+      "state=idle:app=leptos-code",
+      "state=working:app=leptos-code",
+      "state=working:id=ses_mini:app=leptos-code",
+      expect.stringContaining("state=blocked:kind=question:app=leptos-code"),
+      expect.stringContaining("state=blocked:id=ses_mini:kind=question:app=leptos-code"),
+      expect.stringContaining("state=blocked:kind=permission:app=leptos-code"),
+      expect.stringContaining("state=blocked:id=ses_mini:kind=permission:app=leptos-code"),
+      "state=working:app=leptos-code",
+      "state=working:id=ses_mini:app=leptos-code",
       "state=clear:id=ses_mini",
-      "state=idle:app=opencode",
+      "state=idle:app=leptos-code",
       "state=clear",
     ])
   } finally {

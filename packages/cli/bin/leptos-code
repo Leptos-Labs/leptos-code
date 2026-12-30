@@ -2,4 +2,5 @@
 # Runs Leptos Code from this checkout, in the folder it is called from.
 set -euo pipefail
 cli=$(dirname "$(dirname "$(readlink -f "$0")")")
-exec bun --preload="$cli/node_modules/@opentui/solid/scripts/preload.js" "$cli/src/index.ts" "$@"
+# (a cloned project's bunfig.toml could run code, and its .env point to another server)
+exec bun --config="$cli/bin/bunfig.toml" --no-env-file --preload="$cli/node_modules/@opentui/solid/scripts/preload.js" "$cli/src/index.ts" "$@"

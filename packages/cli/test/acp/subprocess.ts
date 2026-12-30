@@ -59,6 +59,7 @@ export async function createAcpFixture(
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
+      if (new URL(request.url).pathname === "/v1/models") return Response.json({ data: testModels })
       if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/chat/completions") {
         return new Response("Not found", { status: 404 })
       }
@@ -71,7 +72,7 @@ export async function createAcpFixture(
       })
     },
   })
-  await Bun.write(path.join(config, "opencode.json"), JSON.stringify(verifierConfig(`http://127.0.0.1:${llm.port}/v1`)))
+  await Bun.write(path.join(config, "opencode.json"), JSON.stringify(verifierConfig))
   await Bun.write(models, "{}")
 
   const processes = new Set<AcpProcess>()
@@ -83,6 +84,8 @@ export async function createAcpFixture(
       const acp = spawnAcp({
         env: isolatedEnv(root, {
           USERPROFILE: root,
+          LEPTOS_URL: `http://127.0.0.1:${llm.port}`,
+          LEPTOS_KEY: "test-key",
           OPENCODE_CONFIG: undefined,
           OPENCODE_CONFIG_CONTENT: undefined,
           OPENCODE_DISABLE_AUTOUPDATE: "true",
@@ -170,36 +173,13 @@ export function toolCallStream(id: string, name: string, input: unknown) {
   })
 }
 
-function verifierConfig(llmUrl: string) {
-  const model = {
-    capabilities: { tools: true, input: ["text", "image"], output: ["text"] },
-    cost: { input: 0, output: 0 },
-    limit: { context: 100_000, output: 10_000 },
-  }
-  return {
-    update: "disable",
-    model: "test/test-model",
-    providers: {
-      test: {
-        name: "Test",
-        package: "aisdk:@ai-sdk/openai-compatible",
-        settings: { apiKey: "test-key", baseURL: llmUrl },
-        models: {
-          "test-model": {
-            ...model,
-            name: "Test Model",
-            variants: [{ id: "low" }, { id: "high" }],
-          },
-          "second-model": {
-            ...model,
-            name: "Second Test Model",
-            variants: [{ id: "medium" }, { id: "max" }],
-          },
-        },
-      },
-    },
-  }
-}
+// The models of a Leptos server, which is the only provider.
+const testModels = [
+  { id: "test-model", display_name: "Test Model", tools: true, vision: true, context: 100_000 },
+  { id: "second-model", display_name: "Second Test Model", tools: true, vision: true, context: 100_000 },
+]
+
+const verifierConfig = { update: "disable", model: "leptos/test-model" }
 
 function spawnAcp(input: { readonly env: Record<string, string | undefined> }): AcpProcess {
   // OPENCODE_ACP_TEST_BIN runs the suites against another ACP binary, such as the Rust client.

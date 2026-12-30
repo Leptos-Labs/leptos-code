@@ -1,0 +1,1 @@
+# Bun reads the bunfig.toml of the folder it is started in, which may be anybody's: this one takes its place.

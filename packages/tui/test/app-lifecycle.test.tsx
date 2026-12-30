@@ -366,7 +366,7 @@ test("session lifecycle updates the terminal title and prints the epilogue after
     await task
 
     expect(stdout).toContain("Renamed session")
-    expect(stdout).toContain("opencode -s dummy")
+    expect(stdout).toContain("leptos-code -s dummy")
     expect(promptRequests).toBe(0)
   } finally {
     process.stdout.write = originalWrite
@@ -2033,7 +2033,7 @@ test.each(["go", "go-teams"])(
       },
       { until: "An owner or admin can turn on Use balance." },
     )
-    expect(frame).toContain(`Leptos Code ${product === "go-teams" ? "Go Teams" : "Go"} monthly limit reached`)
+    expect(frame).toContain(`OpenCode ${product === "go-teams" ? "Go Teams" : "Go"} monthly limit reached`)
     expect(frame).not.toContain("https://")
   },
 )

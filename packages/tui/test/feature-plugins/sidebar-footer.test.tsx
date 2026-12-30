@@ -90,9 +90,9 @@ test("sidebar shows onboarding without a connected integration", async () => {
   try {
     const frame = app.captureCharFrame()
     expect(frame).toContain("Getting started")
-    expect(frame).toContain("Leptos Code includes free models")
-    expect(frame).toContain("Connect provider")
-    expect(frame).toContain("/connect")
+    expect(frame).toContain("Your own Leptos server gives")
+    expect(frame).toContain("Sign in")
+    expect(frame).toContain("/login")
   } finally {
     app.renderer.destroy()
   }
@@ -127,7 +127,7 @@ test("sidebar onboarding opens integrations and can be dismissed", async () => {
   try {
     const connect = app.renderer.root.findDescendantById("sidebar.footer.getting-started.connect")!
     await app.mockMouse.click(connect.x, connect.y)
-    expect(dispatched).toEqual(["provider.connect"])
+    expect(dispatched).toEqual(["leptos.login"])
 
     const dismiss = app.renderer.root.findDescendantById("sidebar.footer.getting-started.dismiss")!
     await app.mockMouse.click(dismiss.x, dismiss.y)

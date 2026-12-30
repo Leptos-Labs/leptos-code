@@ -575,10 +575,10 @@ test.each([
     using send = spyOn(setup.renderer, "setProgramStatus").mockReturnValue(true)
     await setup.data.session.sync("first")
     setup.blur()
-    expect(send).toHaveBeenCalledWith({ state, app: "opencode", id: "first", title: "Build" })
+    expect(send).toHaveBeenCalledWith({ state, app: "leptos-code", id: "first", title: "Build" })
     setup.focus()
     expect(send).toHaveBeenCalledWith({ state: "clear", id: "first" })
-    expect(send).toHaveBeenLastCalledWith({ state: "idle", app: "opencode" })
+    expect(send).toHaveBeenLastCalledWith({ state: "idle", app: "leptos-code" })
   } finally {
     await setup.destroy()
   }
