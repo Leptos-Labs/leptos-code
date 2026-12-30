@@ -546,7 +546,8 @@ function renderer(input: Input) {
       if (event.type === "session.step.started" && !steps.has(event.data.assistantMessageID)) {
         const rest = { snapshot: event.data.snapshot }
         if (!step("step-start", time, partID(event.id), event.data.assistantMessageID, rest))
-          block(`> ${event.data.agent} · ${event.data.model.id}`)
+          // (Leptos puts the ID of a connection before the name: "038f1ab976e4::qwen4")
+          block(`> ${event.data.agent} · ${event.data.model.id.replace(/^[^:]*::/, "")}`)
         return
       }
       if (event.type === "session.step.ended") {
