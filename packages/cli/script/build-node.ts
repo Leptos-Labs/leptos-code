@@ -29,7 +29,7 @@ if (outdir === path.join(dir, "dist-node")) {
 const bundleOnly = process.argv.includes("--bundle-only")
 const single = process.argv.includes("--single")
 const skipInstall = process.argv.includes("--skip-install")
-const highlights = Script.preview ? undefined : embed(process.env.OPENCODE_RELEASE_NOTES)
+const highlights = process.env.OPENCODE_RELEASE_NOTES ? embed(process.env.OPENCODE_RELEASE_NOTES) : undefined
 const requested = process.env.OPENCODE_TARGET
 const allTargets = [
   nodeTarget("linux", "arm64"),

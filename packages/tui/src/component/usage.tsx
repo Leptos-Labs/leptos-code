@@ -1,7 +1,6 @@
 import type { ModelInfo, SessionMessageAssistant } from "@opencode/client"
 import { GoRefusal } from "@opencode/schema/go-refusal"
-import { TextAttributes } from "@opentui/core"
-import { createEffect, createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
+import { createEffect, createMemo, For, onCleanup, Show } from "solid-js"
 import { useData } from "../context/data"
 import { Keymap } from "../context/keymap"
 import { useLocal } from "../context/local"
@@ -9,8 +8,6 @@ import { useLocation } from "../context/location"
 import { useTheme } from "../context/theme"
 import { SplitBorder } from "../ui/border"
 import { Link } from "../ui/link"
-import { DIALOG_LIST_INSET, DialogHeader, DialogLayout, useDialog } from "../ui/dialog"
-import { DialogSelect } from "../ui/dialog-select"
 import { useToast } from "../ui/toast"
 import {
   formatDollars,
@@ -18,7 +15,6 @@ import {
   formatReset,
   goActionLabel,
   goWindowName,
-  limitScope,
   modelUsage,
   goLimitLink,
   goLimitName,
@@ -75,171 +71,6 @@ export function limitLabel(usage: ModelUsage | undefined, model: ModelInfo) {
   return { text: `${formatDollars(usage.left)} left`, danger: level === "out" }
 }
 
-/** `/usage`: the models the workspace limits, with what each has left. */
-export function DialogUsage() {
-  const limits = useUsageLimits()
-  const dialog = useDialog()
-  const theme = useTheme().surface("dialog")
-  onMount(() => limits.load(true))
-  const key = (model: ModelInfo) => `${model.providerID}/${model.id}`
-  const rows = createMemo(() =>
-    limits
-      .models()
-      .flatMap((model) => {
-        const usage = limits.usage(model)
-        return usage ? [{ model, usage, level: usageLevel(usage, model) }] : []
-      })
-      .toSorted((a, b) => a.model.name.localeCompare(b.model.name)),
-  )
-  // The Go allowance comes first, above the Console limits.
-  const go = createMemo(() => {
-    const value = limits.go()
-    if (!value) return []
-    return GO_WINDOWS.map(([window, title]) => ({ title, value: `go:${window}`, meter: value[window] }))
-  })
-  // Spend shared between models would look counted twice on every row, so only the selected one shows it.
-  const [active, setActive] = createSignal<string>()
-  const selected = () => active() ?? go()[0]?.value ?? (rows()[0] ? key(rows()[0].model) : undefined)
-  const resets = () => Math.min(...rows().map((row) => row.usage.resetsAt))
-
-  return (
-    <Switch>
-      <Match when={limits.info()}>
-        {(info) => (
-          <DialogSelect
-            title="Usage"
-            description={[
-              info().workspace.name ? `Workspace: ${info().workspace.name}` : undefined,
-              rows().length > 0
-                ? `${go().length > 0 ? "Console limits reset" : "Resets"} ${formatReset(resets())}`
-                : undefined,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            placeholder="Search limits"
-            options={[
-              ...go().map((row) => ({
-                title: row.title,
-                value: row.value,
-                category: "OpenCode Go",
-                description: `resets ${formatReset(row.meter.resetsAt)}`,
-                footer: `${Math.round(row.meter.percent)}% used`,
-                footerColor: row.meter.limited ? theme.text.feedback.error.base : undefined,
-              })),
-              ...rows().map((row) => ({
-                title: row.model.name,
-                value: key(row.model),
-                category: go().length > 0 ? "Console limits" : undefined,
-                footer: selected() === key(row.model) ? `${formatDollars(row.usage.left)} left` : undefined,
-                footerColor:
-                  row.level === "out" || row.level === "reached" ? theme.text.feedback.error.base : undefined,
-                onSelect: () => dialog.replace(() => <DialogUsageModel model={row.model} />),
-              })),
-            ]}
-            onMove={(option) => setActive(option.value)}
-            emptyView={
-              <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>
-                <text fg={theme.text.muted} wrapMode="word">
-                  No limits apply to your models. Paid models stop only if the workspace runs out of credits.
-                </text>
-              </box>
-            }
-          />
-        )}
-      </Match>
-      <Match when={limits.info() === null}>
-        <DialogLayout header={<DialogHeader title="Usage" />}>
-          <text fg={theme.text.muted} wrapMode="word">
-            Sign in to OpenCode Console with /connect to see your workspace's usage limits.
-          </text>
-        </DialogLayout>
-      </Match>
-      <Match when={true}>
-        <DialogLayout header={<DialogHeader title="Usage" />}>
-          <text fg={theme.text.muted}>Loading…</text>
-        </DialogLayout>
-      </Match>
-    </Switch>
-  )
-}
-
-/** Every limit on one model, the one setting what's left marked. */
-export function DialogUsageModel(props: { model: ModelInfo }) {
-  const limits = useUsageLimits()
-  const theme = useTheme().surface("dialog")
-  const usage = () => limits.usage(props.model)
-  const short = () => {
-    const value = usage()
-    if (!value) return false
-    const level = usageLevel(value, props.model)
-    return level === "out" || level === "reached"
-  }
-  const workspace = () => limits.info()?.workspace.name
-
-  return (
-    <DialogLayout
-      header={
-        <DialogHeader
-          titleView={
-            <text fg={theme.text.base}>
-              <span style={{ fg: theme.text.muted }}>Usage › </span>
-              {props.model.name}
-            </text>
-          }
-        />
-      }
-    >
-      <Show when={usage()} fallback={<text fg={theme.text.muted}>No limits apply to {props.model.name}.</text>}>
-        {(value) => (
-          <box gap={1}>
-            <box>
-              <text fg={short() ? theme.text.feedback.error.base : theme.text.base} attributes={TextAttributes.BOLD}>
-                {formatDollars(value().left)} remaining
-              </text>
-              <text fg={theme.text.muted}>Resets {formatReset(value().resetsAt)}</text>
-            </box>
-            <box>
-              <text fg={theme.text.muted}>Limits</text>
-              <For each={value().limits}>
-                {(item, index) => (
-                  <box>
-                    <text fg={theme.text.base}>
-                      <span
-                        style={{
-                          fg:
-                            index() > 0
-                              ? theme.text.muted
-                              : value().reached
-                                ? theme.text.feedback.error.base
-                                : theme.text.feedback.warning.base,
-                        }}
-                      >
-                        {index() === 0 ? "•" : "-"}{" "}
-                      </span>
-                      {formatDollars(item.spent)} used of {formatDollars(item.budget.limit)}
-                    </text>
-                    <box paddingLeft={2}>
-                      <text fg={theme.text.muted} wrapMode="word">
-                        {limitScope(item.budget, workspace())}
-                      </text>
-                    </box>
-                  </box>
-                )}
-              </For>
-            </box>
-          </box>
-        )}
-      </Show>
-    </DialogLayout>
-  )
-}
-
-const GO_WINDOWS = [
-  ["rolling", "5-hour"],
-  ["weekly", "Weekly"],
-  ["monthly", "Monthly"],
-] as const
-
 // Each warning shows once per model while OpenCode runs, however many sessions use the model.
 const warned = new Set<string>()
 
@@ -280,7 +111,7 @@ export function useUsageAlerts(sessionID: () => string) {
       title: `Running low on ${model.name}`,
       message: `${formatDollars(usage.left)} left · resets ${formatReset(usage.resetsAt)}`,
       variant: "warning",
-      action: { label: "View usage", run: () => keymap.dispatch("usage.show") },
+      action: { label: "Switch model", run: () => keymap.dispatch("model.list") },
     })
   })
 }

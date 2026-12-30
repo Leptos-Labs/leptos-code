@@ -34,7 +34,7 @@ const skipInstall = process.argv.includes("--skip-install")
 // For builds without network access that put their own rg on PATH, such as Nix.
 const skipRipgrep = process.argv.includes("--skip-ripgrep")
 const solidPlugin = createSolidTransformPlugin()
-const highlights = Script.preview ? undefined : embed(process.env.OPENCODE_RELEASE_NOTES)
+const highlights = process.env.OPENCODE_RELEASE_NOTES ? embed(process.env.OPENCODE_RELEASE_NOTES) : undefined
 const releaseAssets = new Map<string, Promise<Map<string, string>>>()
 const modelsSnapshot = modelsSnapshotPlugin(await bundledModelsSnapshot())
 
