@@ -1,30 +1,29 @@
 # Leptos Code
 
-A coding agent in your terminal that uses the models of your own [Leptos](https://github.com/Leptos-Labs/leptos) server.
-
-It is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0 (MIT). It isn't made by the OpenCode team and has no ties to them; for problems with Leptos Code, use the issues of this repository.
-
-## Start
-
-You need [Bun](https://bun.sh) 1.4.4 or newer.
+A coding agent in your terminal that uses the models of your own Leptos server.
 
 ```bash
-bun install
-ln -s "$PWD/packages/cli/bin/leptos-code" ~/.local/bin/leptos-code
+curl -fsSL https://raw.githubusercontent.com/Leptos-Labs/leptos-code/main/install.sh | bash
+```
+
+Leptos is a self-hosted AI chat app. It isn't public yet, so for now you need an account on somebody's Leptos to use this. It has nothing to do with [the web framework for Rust](https://leptos.dev) of the same name.
+
+Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0 (MIT). It isn't made by the OpenCode team and has no ties to them; for problems with Leptos Code, use the issues of this repository.
+
+## Install
+
+The line above puts one program, `leptos-code`, in `~/.local/bin`, for Linux (glibc) and macOS, on x64 and arm64. Run it again to update. There is no build for Windows; in WSL it is a Linux program like any other.
+
+It checks the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases). The programs are built by [GitHub Actions](.github/workflows/release.yml) from the source of that version.
+
+```bash
 leptos-code login leptos.example.com   # shows a code to type on your Leptos website
 leptos-code                            # in the folder of your project
 ```
 
 If you already signed in with `leptos login`, that is enough: both use `~/.config/leptos/config`.
 
-To make one program that runs without Bun, for this computer:
-
-```bash
-bun run --cwd packages/cli build --single --skip-install
-packages/cli/dist/cli-linux-x64/bin/leptos-code
-```
-
-The build downloads ripgrep, which searches in files, to put it in the program. With `--skip-ripgrep` it uses the `rg` of your computer.
+To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code`, `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
 
 ## What is different from OpenCode
 
@@ -53,10 +52,24 @@ It does use the internet for what you ask it to do (web pages, web search after 
 
 ## Work on it
 
+You need [Bun](https://bun.sh) 1.4.4 or newer.
+
 ```bash
+bun install
+packages/cli/bin/leptos-code           # runs from the source
 bun turbo typecheck
 cd packages/leptos && bun test
 ```
+
+To build the program for this computer, in `packages/cli/dist`:
+
+```bash
+bun run --cwd packages/cli build --single --skip-install
+```
+
+The build downloads ripgrep, which searches in files, to put it in the program. With `--skip-ripgrep` it uses the `rg` of your computer.
+
+A release: raise the version in `packages/leptos/package.json`, commit, and push a tag with that version, like `v0.1.0`.
 
 `git diff upstream main` shows everything that was changed. To take over a new OpenCode version, commit it on the `upstream` branch and merge that into `main`.
 

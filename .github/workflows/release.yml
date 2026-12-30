@@ -1,0 +1,83 @@
+name: release
+
+# A tag like v0.1.0 (the version in packages/leptos/package.json) builds the programs and makes the release that
+# install.sh downloads. Started by hand it only builds and tries them.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-latest }
+          - { target: linux-x64-baseline, runner: ubuntu-latest, flags: --baseline }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: darwin-arm64, runner: macos-latest }
+          - { target: darwin-x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Tests of our own part
+        run: bun test --timeout 30000
+        working-directory: packages/leptos
+      - run: bun run --cwd packages/cli build --single --skip-install ${{ matrix.flags }}
+      - name: Pack, then install it the way a user does
+        run: |
+          mkdir out
+          tar -czf "out/leptos-code-$TARGET.tar.gz" -C "packages/cli/dist/cli-$TARGET/bin" leptos-code
+          cd out
+          shasum -a 256 -- *.tar.gz | tee SHA256SUMS
+          # (this machine picks its own build, so the one for old processors is only unpacked and started)
+          if [[ $TARGET == *-baseline ]]; then
+            mkdir ../bin && tar -xzf ./*.tar.gz -C ../bin
+          else
+            LEPTOS_CODE_FROM="file://$PWD" LEPTOS_CODE_BIN="$PWD/../bin" /bin/bash ../install.sh
+          fi
+          cd .. && bin/leptos-code --version
+          HOME=$(mktemp -d) bin/leptos-code run hello 2>&1 | tee run.txt || true
+          grep -q 'leptos-code login' run.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: out/*.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - run: |
+          [[ $TAG == "v$(jq -r .version packages/leptos/package.json)" ]]
+          cd out && sha256sum -- *.tar.gz | tee SHA256SUMS
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Leptos Code $TAG" \
+            --notes "Install or update: \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh | bash\`" -- *

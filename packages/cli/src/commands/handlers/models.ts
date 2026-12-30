@@ -22,6 +22,7 @@ export default Runtime.handler(
         .map((model) => `${model.providerID}/${model.id}`)
         .toSorted((a, b) => a.localeCompare(b))
       if (models.length > 0) process.stdout.write(models.join(EOL) + EOL)
+      else process.stderr.write("No models. If you aren't signed in to your Leptos yet: leptos-code login" + EOL)
     },
     Effect.catchTag("PluginsNotLoadedError", reportPluginsNotLoaded),
   ),
