@@ -17,7 +17,6 @@ import { ServiceConfig } from "./services/service-config"
 import { RetainedImage } from "./services/retained-image"
 import { ServiceRegistration } from "./services/service-registration"
 import { RemoteTunnel } from "./services/remote-tunnel"
-import { WebUi } from "./services/web-ui"
 import { databasePath } from "./database-path"
 
 export type Mode = "default" | "service" | "stdio"
@@ -97,7 +96,6 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
             : randomBytes(32).toString("base64url")
       if (!password) return yield* Effect.fail(new Error("Missing server password"))
       const instanceID = randomUUID()
-      const transform = yield* WebUi.handler()
       const remote = { urls: [] as ReadonlyArray<string> }
       const launch = start(
         {
@@ -176,7 +174,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
                   })
                 }),
             },
-        transform,
+        undefined,
         () => remote.urls,
       )
       const server = yield* launch.pipe(
@@ -205,7 +203,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
                   ? `Managed service port ${port} on ${hostname} is already in use by ${owner ?? "another process"}. ` +
                     PortOwner.remedy(owner)
                   : `Managed service port ${port} on ${hostname} is in a range Windows reserves (${range}). ` +
-                    "Configure another port with `opencode service set port <port>` and start the service again.",
+                    "Configure another port with `leptos-code service set port <port>` and start the service again.",
                 { cause: error },
               ),
             )

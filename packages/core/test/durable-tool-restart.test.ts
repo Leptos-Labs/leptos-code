@@ -1104,7 +1104,7 @@ describe("Code Mode scripts across a graceful restart", () => {
 
   // A planned update hands the script to a server of another version, which resumes it: only the run state format and
   // the program's own engine build decide whether a snapshot resumes.
-  it.live("resumes a script saved by the previous OpenCode version", () =>
+  it.live("resumes a script saved by the previous Leptos Code version", () =>
     Effect.gen(function* () {
       const built = yield* world
       const gate = yield* Deferred.make<void>()

@@ -61,7 +61,7 @@ import { Locale } from "../../util/locale"
 import { errorMessage } from "../../util/error"
 import { createColors, createFrames } from "../../ui/spinner"
 import { useDialog } from "../../ui/dialog"
-import { DialogIntegration } from "../dialog-integration"
+import { DialogLogin } from "../dialog-login"
 import { useConnected } from "../use-connected"
 import { useToast } from "../../ui/toast"
 import { createFadeIn } from "../../util/signal"
@@ -357,11 +357,11 @@ export function Prompt(props: PromptProps) {
   function promptModelWarning() {
     toast.show({
       variant: "warning",
-      message: "Connect an integration to send prompts",
+      message: "Sign in to your Leptos first",
       duration: 3000,
     })
     if (!connected()) {
-      dialog.replace(() => <DialogIntegration />)
+      dialog.replace(() => <DialogLogin />)
     }
   }
 

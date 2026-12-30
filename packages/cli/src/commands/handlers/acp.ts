@@ -14,12 +14,8 @@ export default Runtime.handler(
   Commands.commands.acp,
   Effect.fn("cli.acp")(function* (input) {
     if (input.login) {
-      const login = yield* Effect.promise(() => import("./auth/login"))
-      return yield* login.default({
-        target: Option.none(),
-        method: Option.none(),
-        answer: [],
-      })
+      const login = yield* Effect.promise(() => import("./login"))
+      return yield* login.default({ address: Option.none() })
     }
     process.env.OPENCODE_CLIENT = "acp"
     const endpoint = yield* Standalone.start()
@@ -52,7 +48,7 @@ export default Runtime.handler(
     )
     // Exit directly: closing the scope would wait on the server's graceful shutdown, and its lease pipe ends it anyway.
     yield* Effect.sync(() => {
-      if (failure) process.stderr.write(`opencode acp: ${failure}\n`)
+      if (failure) process.stderr.write(`leptos-code acp: ${failure}\n`)
       process.exit(failure ? 1 : 0)
     })
   }),

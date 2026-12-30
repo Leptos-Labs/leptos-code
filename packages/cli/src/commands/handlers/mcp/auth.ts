@@ -8,7 +8,7 @@ import { ServerConnection } from "../../../services/server-connection"
 import { selectIntegration, type IntegrationChoice } from "../../../ui/integration-picker"
 import { handlePromptErrors, prompt, requireInteractive } from "../../../ui/prompt"
 import { answerForm } from "../auth/form"
-import { oauthLogin } from "../auth/login"
+import { oauthLogin } from "./oauth"
 import { loadIntegrations, request } from "../auth/shared"
 
 const location = { directory: process.cwd() }
@@ -29,7 +29,7 @@ const authenticate = Effect.fn("cli.mcp.auth.run")(function* (name?: string) {
   if (!name && choices.length === 0) {
     log.warn("No OAuth-capable MCP servers configured")
     log.info(
-      `Remote MCP servers support OAuth by default. Add one with \`opencode mcp add\` or in opencode.json:\n${exampleConfig}`,
+      `Remote MCP servers support OAuth by default. Add one with \`leptos-code mcp add\` or in opencode.json:\n${exampleConfig}`,
     )
     outro("Done")
     return

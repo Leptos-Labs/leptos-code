@@ -135,7 +135,7 @@ export function permissionPresentation(
     const body = text(req.body)
     return {
       icon: "%",
-      title: target ? `OpenCode API ${target}` : "OpenCode API",
+      title: target ? `Leptos Code API ${target}` : "Leptos Code API",
       lines: [
         ...(target ? [`Request: ${target}`] : []),
         ...(directory ? [`Directory: ${formatPath(directory)}`] : []),

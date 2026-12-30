@@ -356,7 +356,7 @@ function goNotice(error: NonNullable<SessionMessageAssistant["error"]>, resets: 
     }
   }
   if (error.type === "provider.go-limit") {
-    const title = `OpenCode ${plan} ${[goWindowName(refusal.limitName), "limit reached"].filter(Boolean).join(" ")}`
+    const title = `Leptos Code ${plan} ${[goWindowName(refusal.limitName), "limit reached"].filter(Boolean).join(" ")}`
     if (links.length === 0 && refusal.workspace === undefined) return
     return {
       title,
@@ -367,17 +367,17 @@ function goNotice(error: NonNullable<SessionMessageAssistant["error"]>, resets: 
   if (links.length === 0) return
   const body = (text: string) => ({ body: `${text} Switch to a free model with`, links })
   if (refusal.reason === "ended")
-    return { title: `OpenCode ${plan} has ended`, ...body("Your sessions and settings are unchanged.") }
+    return { title: `Leptos Code ${plan} has ended`, ...body("Your sessions and settings are unchanged.") }
   if (refusal.reason === "paused")
     return refusal.resumesAt === undefined
-      ? { title: `OpenCode ${plan} is paused`, ...body("It resumes on its own at the end of the pause.") }
+      ? { title: `Leptos Code ${plan} is paused`, ...body("It resumes on its own at the end of the pause.") }
       : {
-          title: `OpenCode ${plan} is paused until ${formatDay(refusal.resumesAt)}`,
+          title: `Leptos Code ${plan} is paused until ${formatDay(refusal.resumesAt)}`,
           ...body("It resumes on its own then."),
         }
   if (refusal.reason === "lapsed")
     return {
-      title: `OpenCode ${plan} is waiting for its renewal`,
+      title: `Leptos Code ${plan} is waiting for its renewal`,
       ...body(
         refusal.action?.kind === "pay"
           ? `${plan} comes back as soon as next month is paid.`

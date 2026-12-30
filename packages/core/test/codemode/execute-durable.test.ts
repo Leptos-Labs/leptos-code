@@ -375,7 +375,7 @@ describe("execute as a durable tool", () => {
     expect(Exit.isFailure(exit) && Option.getOrUndefined(Exit.findErrorOption(exit))?.message).toContain("was lost")
   })
 
-  test("a run suspended by one OpenCode version resumes in the next", async () => {
+  test("a run suspended by one Leptos Code version resumes in the next", async () => {
     const store = CodeModeSnapshots.memory()
     const tool = registration("slow", idempotent(unreached))
     const first = slow()

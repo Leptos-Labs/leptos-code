@@ -50,7 +50,8 @@ import {
   type TuiApp,
 } from "./context/runtime"
 import { DialogProvider, useDialog } from "./ui/dialog"
-import { DialogIntegration } from "./component/dialog-integration"
+import { Leptos } from "@leptos/code/rpc"
+import { DialogLogin } from "./component/dialog-login"
 import { ErrorComponent } from "./component/error-component"
 import { PluginRouteMissing } from "./component/plugin-route-missing"
 import { EditorContextProvider } from "./context/editor"
@@ -65,14 +66,13 @@ import { SessionTabsProvider, useSessionTabs } from "./context/session-tabs"
 import { LocationProvider, useLocation } from "./context/location"
 import { LocalProvider, useLocal } from "./context/local"
 import { PermissionProvider } from "./context/permission"
-import { DialogModel, openAfterSignIn } from "./component/dialog-model"
+import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
 import { DialogUsage } from "./component/usage"
 import { DialogStatus } from "./component/dialog-status"
 import { DialogConfig } from "./component/dialog-config"
 import { DialogDebug } from "./component/dialog-debug"
-import { DialogPair } from "./component/dialog-pair"
 import { DialogHighlights } from "./component/dialog-highlights"
 import { claim } from "./util/highlights"
 import { DialogThemeList } from "./component/dialog-theme-list"
@@ -166,11 +166,10 @@ const appBindingCommands = [
   "agent.cycle.reverse",
   "variant.cycle",
   "variant.list",
-  "provider.connect",
+  "leptos.login",
   "opencode.settings",
   "opencode.status",
   "opencode.update",
-  "server.pair",
   "service.restart",
   "location.reload",
   "opencode.debug",
@@ -178,7 +177,6 @@ const appBindingCommands = [
   "theme.switch_mode",
   "theme.mode.lock",
   "help.show",
-  "docs.open",
   "diff.open",
   "app.debug",
   "app.console",
@@ -685,14 +683,14 @@ function App() {
     if (!terminalTitleEnabled()) return
 
     if (route.data.type === "home") {
-      setTerminalTitle(renderer, "OpenCode")
+      setTerminalTitle(renderer, "Leptos Code")
       return
     }
 
     if (route.data.type === "session") {
       const title = session?.title
       if (!title || isFallbackTitle(title)) {
-        setTerminalTitle(renderer, "OpenCode")
+        setTerminalTitle(renderer, "Leptos Code")
         return
       }
 
@@ -1070,16 +1068,25 @@ function App() {
         },
       },
       {
-        name: "provider.connect",
-        title: "Connect an integration",
+        name: "leptos.login",
+        title: "Sign in to Leptos",
         suggested: !connected(),
-        slash: { name: "connect", aliases: ["login", "auth"] },
+        slash: { name: "login" },
+        run: () => dialog.replace(() => <DialogLogin />),
+        category: "Leptos",
+      },
+      {
+        name: "leptos.logout",
+        title: "Sign out of Leptos",
+        slash: { name: "logout" },
         run: () => {
-          dialog.replace(() => (
-            <DialogIntegration onConnected={(integrationID) => openAfterSignIn(local, dialog, integrationID)} />
-          ))
+          dialog.clear()
+          client.api
+            .rpc(Leptos)
+            .signOut({}, { location: data.location.default() })
+            .then(() => toast.show({ message: "Signed out", variant: "success" }), toast.error)
         },
-        category: "Integration",
+        category: "Leptos",
       },
       ...(app.highlights?.length
         ? [
@@ -1115,22 +1122,13 @@ function App() {
         ? [
             {
               name: "opencode.update",
-              title: "Update OpenCode",
+              title: "Update Leptos Code",
               slash: { name: "update" },
               run: () => updater.open?.("manual"),
               category: "System",
             },
           ]
         : []),
-      {
-        name: "server.pair",
-        title: "Pair device",
-        slash: { name: "pair", aliases: ["web"] },
-        run: () => {
-          dialog.replace(() => <DialogPair />)
-        },
-        category: "System",
-      },
       ...(client.restart
         ? [
             {
@@ -1214,15 +1212,6 @@ function App() {
         slash: { name: "help" },
         run: () => {
           dialog.replace(() => <DialogHelp />)
-        },
-        category: "System",
-      },
-      {
-        name: "docs.open",
-        title: "Open docs",
-        run: () => {
-          openUrl("https://opencode.ai/docs").catch(() => {})
-          dialog.clear()
         },
         category: "System",
       },

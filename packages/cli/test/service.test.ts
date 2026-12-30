@@ -23,12 +23,12 @@ import { testEffect } from "../../core/test/lib/effect"
 const it = testEffect(NodeFileSystem.layer)
 
 test("managed service ports are stable per installation channel", () => {
-  expect(ServiceConfig.defaultPort("latest", "linux")).toBe(0xc0de)
-  expect(ServiceConfig.defaultPort("dev", "linux")).toBe(0xc0de)
-  expect(ServiceConfig.defaultPort("beta", "linux")).toBe(0xc0de)
-  expect(ServiceConfig.defaultPort("next", "linux")).toBe(0xc0de)
-  expect(ServiceConfig.defaultPort("local", "linux")).toBe(0xc0df)
-  expect(ServiceConfig.defaultPort("latest", "darwin")).toBe(0xc0de)
+  expect(ServiceConfig.defaultPort("latest", "linux")).toBe(0xc1de)
+  expect(ServiceConfig.defaultPort("dev", "linux")).toBe(0xc1de)
+  expect(ServiceConfig.defaultPort("beta", "linux")).toBe(0xc1de)
+  expect(ServiceConfig.defaultPort("next", "linux")).toBe(0xc1de)
+  expect(ServiceConfig.defaultPort("local", "linux")).toBe(0xc1df)
+  expect(ServiceConfig.defaultPort("latest", "darwin")).toBe(0xc1de)
   expect(ServiceConfig.defaultPort("preview-a", "linux")).toBe(ServiceConfig.defaultPort("preview-a", "linux"))
   expect(ServiceConfig.defaultPort("preview-a", "linux")).not.toBe(ServiceConfig.defaultPort("preview-b", "linux"))
 })
@@ -320,16 +320,16 @@ test.skipIf(reservedPort === undefined)("port owner names the range Windows rese
   expect(await run(PortOwner.reserved(listener.port ?? 0, "127.0.0.1", "10 seconds"))).toBeUndefined()
 })
 
-test.skipIf(process.platform !== "win32")("port owner remedy names the OpenCode process to end on Windows", () => {
+test.skipIf(process.platform !== "win32")("port owner remedy names the Leptos Code process to end on Windows", () => {
   expect(PortOwner.remedy("PID 20788 (opencode-cli.exe)")).toContain("taskkill /PID 20788 /F")
-  expect(PortOwner.remedy("PID 20788 (opencode-cli.exe)")).toStartWith("It is likely an OpenCode process")
-  expect(PortOwner.remedy("PID 20788 (bun.exe)")).toStartWith("If it is an OpenCode process")
+  expect(PortOwner.remedy("PID 20788 (opencode-cli.exe)")).toStartWith("It is likely an Leptos Code process")
+  expect(PortOwner.remedy("PID 20788 (bun.exe)")).toStartWith("If it is an Leptos Code process")
   expect(PortOwner.remedy("PID 20788 (bun.exe)")).toContain("taskkill /PID 20788 /F")
-  expect(PortOwner.remedy("PID 20788")).toStartWith("If it is an OpenCode process")
+  expect(PortOwner.remedy("PID 20788")).toStartWith("If it is an Leptos Code process")
   expect(PortOwner.remedy("PID 20788")).toContain("taskkill /PID 20788 /F")
   expect(PortOwner.remedy(undefined)).toContain("opencode-cli.exe or bun.exe in Task Manager")
   expect(PortOwner.remedy("PID 4 (System)")).toBe(
-    "Configure another port with `opencode service set port <port>` and start the service again.",
+    "Configure another port with `leptos-code service set port <port>` and start the service again.",
   )
   for (const owner of [undefined, "PID 20788", "PID 20788 (opencode-cli.exe)", "PID 20788 (bun.exe)"])
     expect(PortOwner.remedy(owner)).toContain("opencode service set port <port>")

@@ -7,7 +7,8 @@ export function selfCommand() {
   if (runtime !== "bun" && runtime !== "node" && runtime !== "nodejs") return [process.execPath]
   if (!entrypoint) throw new Error("Failed to resolve CLI entrypoint")
   if (runtime === "node" || runtime === "nodejs") return [process.execPath, ...nodeFlags(), entrypoint]
-  return [process.execPath, entrypoint]
+  // (run from source, the screen's files need the preload that this process was started with)
+  return [process.execPath, ...process.execArgv.filter((arg) => arg.startsWith("--preload=")), entrypoint]
 }
 
 function nodeFlags() {

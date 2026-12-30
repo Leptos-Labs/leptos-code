@@ -1,6 +1,12 @@
-# OpenCode
+# Leptos Code
 
-This is an index of core OpenCode concepts. Before answering a question or
+Leptos Code is built on OpenCode V2 and is configured the same way, so its documentation
+applies, except: the models come only from the user's own Leptos server (`/login`,
+`leptos-code login`), so there is no `/connect`, no `providers` setting, no web interface
+and no `upgrade`; and the global folders are `~/.config/leptos-code`,
+`~/.local/share/leptos-code` and so on instead of `opencode`.
+
+This is an index of the core concepts. Before answering a question or
 editing config, fetch the linked page at <https://opencode.ai/docs/> and use it
 as the source of truth. Follow links from that page for detail, or fetch
 <https://opencode.ai/docs/llms.txt> to find the right page.
@@ -19,7 +25,7 @@ say so instead of falling back to V1.
 
 Terminal and TUI preferences (`run`, `mini`, themes, input, sessions, tabs,
 diffs, alerts, keybindings, terminal plugins, debugging) live in global
-`~/.config/opencode/cli.json` (or `$XDG_CONFIG_HOME/opencode/cli.json`).
+`~/.config/leptos-code/cli.json` (or `$XDG_CONFIG_HOME/leptos-code/cli.json`).
 There is no project-local CLI config. `OPENCODE_CLI_CONFIG_CONTENT` merges
 inline JSON over it. Most settings are also under `Ctrl+P` → **Open settings**.
 
@@ -41,7 +47,7 @@ Server and project configuration uses JSON or JSONC with the published schema:
 }
 ```
 
-Global config lives at `~/.config/opencode/opencode.json(c)`. Project config
+Global config lives at `~/.config/leptos-code/opencode.json(c)`. Project config
 lives in any directory as `opencode.json(c)` or `.opencode/opencode.json(c)`.
 Discovery walks from the filesystem root down to the current Location directory,
 merging direct `opencode.json(c)` files first, then `.opencode/opencode.json(c)`
@@ -49,7 +55,7 @@ files — so any `.opencode` config overrides any direct config, and both
 override global config.
 
 Common fields: `model`, `default_agent`, `permissions`, `agents`,
-`commands`, `plugins`, `providers`, `mcp`, `skills`, `instructions`,
+`commands`, `plugins`, `mcp`, `skills`, `instructions`,
 `references`, `formatter`, `lsp`.
 
 Config changes apply live without a restart; OpenCode watches config files and

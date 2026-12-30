@@ -3,7 +3,6 @@ import { Schema } from "effect"
 import { CliFlag } from "../framework/flag"
 import { Spec } from "../framework/spec"
 import { inferServerURL, parseServerURL } from "../services/service-urls"
-import { Updater } from "../services/updater"
 
 export const PrintLogs = GlobalFlag.Setting("print-logs")({
   flag: Flag.Boolean("print-logs").pipe(
@@ -58,25 +57,13 @@ const PermissionParams = {
   ),
 }
 
-const LoginParams = {
-  target: Argument.String("target").pipe(
-    Argument.withDescription("Integration ID, name, or well-known provider URL"),
-    Argument.optional,
-  ),
-  method: Flag.String("method").pipe(Flag.withDescription("Authentication method ID"), Flag.optional),
-  answer: Flag.String("answer").pipe(
-    Flag.withDescription("Provider form answer (key=value; repeat for multiple fields)"),
-    Flag.atMost(100),
-  ),
-}
-
-const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "opencode", {
-  description: "OpenCode command line interface",
+const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "leptos-code", {
+  description: "Leptos Code: a coding agent in your terminal, with the models of your own Leptos",
   params: {
     ...ServerParams,
     ...PermissionParams,
     directory: Argument.String("directory").pipe(
-      Argument.withDescription("Directory to start OpenCode in"),
+      Argument.withDescription("Directory to start Leptos Code in"),
       Argument.optional,
     ),
     continue: Flag.Boolean("continue").pipe(
@@ -92,35 +79,6 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
     prompt: Flag.String("prompt").pipe(Flag.withAlias("p"), Flag.withDescription("Prompt to use"), Flag.optional),
   },
   commands: [
-    Spec.make("upgrade", {
-      description: "Upgrade OpenCode to the latest or a specific version",
-      aliases: ["update"],
-      params: {
-        target: Argument.String("target").pipe(
-          Argument.withDescription("Version to upgrade to (with or without a leading v)"),
-          Argument.optional,
-        ),
-        method: Flag.Literals("method", Updater.methods).pipe(
-          Flag.withAlias("m"),
-          Flag.withDescription("Installation method to use"),
-          Flag.optional,
-        ),
-      },
-    }),
-    Spec.make("uninstall", {
-      description: "Uninstall OpenCode, keeping session data, configuration, and state",
-      params: {
-        dryRun: Flag.Boolean("dry-run").pipe(
-          Flag.withDescription("Show what would be removed without removing"),
-          Flag.withDefault(false),
-        ),
-        force: Flag.Boolean("force").pipe(
-          Flag.withAlias("f"),
-          Flag.withDescription("Skip confirmation prompts"),
-          Flag.withDefault(false),
-        ),
-      },
-    }),
     Spec.make("acp", {
       description: "Start an Agent Client Protocol server",
       params: {
@@ -186,75 +144,16 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         }),
       ],
     }),
-    Spec.make("auth", {
-      description: "manage integrations and credentials",
-      globalFlags: ServerFlags,
-      commands: [
-        Spec.make("list", {
-          description: "list integrations and credentials",
-          params: {
-            format: Flag.Literals("format", ["default", "json"]).pipe(
-              Flag.withDescription("Output format"),
-              Flag.withDefault("default"),
-            ),
-          },
-        }),
-        Spec.make("login", {
-          description: "connect an integration",
-          params: LoginParams,
-        }),
-        Spec.make("logout", {
-          description: "log out of a saved account",
-          params: {
-            target: Argument.String("target").pipe(
-              Argument.withDescription("Integration ID or name"),
-              Argument.optional,
-            ),
-            credential: Argument.String("credential").pipe(
-              Argument.withDescription("Credential ID or label (opens an account picker when omitted)"),
-              Argument.optional,
-            ),
-          },
-        }),
-        Spec.make("export", {
-          description: "print stored credentials, including secrets, as JSON",
-          params: {
-            target: Argument.String("target").pipe(
-              Argument.withDescription("Integration ID or name (exports every integration when omitted)"),
-              Argument.optional,
-            ),
-          },
-        }),
-        Spec.make("import", {
-          description: "import credentials exported by auth export",
-          params: {
-            file: Argument.String("file").pipe(
-              Argument.withDescription("JSON file to import (reads stdin when omitted)"),
-              Argument.optional,
-            ),
-          },
-        }),
-        Spec.make("switch", {
-          description: "switch the active account for an integration",
-          params: {
-            target: Argument.String("target").pipe(
-              Argument.withDescription("Integration ID or name"),
-              Argument.optional,
-            ),
-            credential: Argument.String("credential").pipe(
-              Argument.withDescription("Credential ID or label (opens an account picker when omitted)"),
-              Argument.optional,
-            ),
-          },
-        }),
-      ],
-    }),
     Spec.make("login", {
-      description: "Connect an integration (alias for auth login)",
-      hidden: true,
-      globalFlags: ServerFlags,
-      params: LoginParams,
+      description: "Sign in to your Leptos server",
+      params: {
+        address: Argument.String("address").pipe(
+          Argument.withDescription("Address of the server, like leptos.example.com"),
+          Argument.optional,
+        ),
+      },
     }),
+    Spec.make("logout", { description: "Sign out of your Leptos server" }),
     Spec.make("mcp", {
       description: "Manage MCP (Model Context Protocol) servers",
       commands: [
@@ -418,7 +317,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("run", {
-      description: "Run OpenCode with a message",
+      description: "Run Leptos Code with a message",
       globalFlags: ServerFlags,
       params: {
         message: Argument.String("message").pipe(
@@ -612,27 +511,8 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         }),
       ],
     }),
-    Spec.make("pair", {
-      description: "Print one-time links to connect a browser or app",
-      params: {
-        url: serverURLFlag("Use an external HTTP(S) server URL in pairing links"),
-        remote: Flag.Boolean("remote").pipe(
-          Flag.withDescription(
-            "Pair through the OpenTunnel remote address, enabling remote access if needed (exposes the server to the internet)",
-          ),
-          Flag.withDefault(false),
-        ),
-        yes: Flag.Boolean("yes").pipe(
-          Flag.withAlias("y"),
-          Flag.withDescription(
-            "Accept exposing the server to the internet when --remote enables remote access for the first time (required without an interactive terminal)",
-          ),
-          Flag.withDefault(false),
-        ),
-      },
-    }),
     Spec.make("serve", {
-      description: "Start the v2 API and web server",
+      description: "Start the API server",
       params: {
         hostname: Flag.String("hostname").pipe(Flag.optional),
         port: Flag.Int("port").pipe(

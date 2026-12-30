@@ -5,8 +5,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "opencode": "./bin/opencode.cjs",
-    "opencode2": "./bin/opencode2.cjs"
+    "leptos-code": "./bin/leptos-code.cjs"
   },
   "files": [
     "bin"
@@ -26,6 +25,7 @@
     "typecheck:tsc": "tsc -b"
   },
   "dependencies": {
+    "@leptos/code": "workspace:*",
     "@agentclientprotocol/sdk": "1.6.0",
     "@clack/core": "1.0.0-alpha.1",
     "@clack/prompts": "1.0.0-alpha.1",

@@ -211,7 +211,7 @@ export const services: Effect.Effect<Context.Context<Services>, never, Services>
   return Option.isSome(environment) ? Context.add(picked, Environment.Service, environment.value) : picked
 })
 
-/** What `opencode://` fetch acts through: this process's OpenCode API and the session's Location. */
+/** What `opencode://` fetch acts through: this process's Leptos Code API and the session's Location. */
 export type Api = CodeModeApi.Service | Location.Service
 
 export type Inventory = {
@@ -426,7 +426,7 @@ const RUN_STATE_FORMAT = "run-state/1"
 
 const lost = (runID: string) =>
   new ToolError({
-    message: `Script ${runID} was lost: its saved state is gone or can't be resumed by this OpenCode build.`,
+    message: `Script ${runID} was lost: its saved state is gone or can't be resumed by this Leptos Code build.`,
   })
 
 /** A saved run this build can resume. */

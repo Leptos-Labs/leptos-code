@@ -5,8 +5,9 @@ declare const OPENCODE_CHANNEL: string
 declare const OPENCODE_ARTIFACT: string
 declare const OPENCODE_RELEASE_HIGHLIGHTS: string
 
-const version = typeof OPENCODE_VERSION === "string" ? OPENCODE_VERSION : "local"
-const channel = typeof OPENCODE_CHANNEL === "string" ? OPENCODE_CHANNEL : "local"
+const version = typeof OPENCODE_VERSION === "string" ? OPENCODE_VERSION : "source"
+// (from source it acts like a release: OPENCODE_CHANNEL=local gives the developer tools and unfinished features)
+const channel = typeof OPENCODE_CHANNEL === "string" ? OPENCODE_CHANNEL : (process.env.OPENCODE_CHANNEL ?? "latest")
 const artifact = typeof OPENCODE_ARTIFACT === "string" ? OPENCODE_ARTIFACT : "cli"
 // Stable release builds embed the release notes' Highlights; every other build has none.
 const highlights =
