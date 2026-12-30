@@ -125,6 +125,7 @@ import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
 import { LeptosPlugin } from "@leptos/code"
 import { LeptosDocumentsPlugin } from "./leptos/documents.js"
 import { LeptosGoingOnPlugin } from "./leptos/going-on.js"
+import { LeptosOthersPlugin } from "./leptos/others.js"
 import { LeptosUltraPlugin } from "./leptos/ultra.js"
 import { PromptCacheKeyPlugin } from "./provider/prompt-cache-key.js"
 import { ProviderRefresh } from "./provider/refresh.js"
@@ -245,6 +246,7 @@ const pre = [
   LeptosPlugin,
   LeptosDocumentsPlugin.Plugin,
   LeptosGoingOnPlugin.Plugin,
+  LeptosOthersPlugin.Plugin,
   LeptosUltraPlugin.Plugin,
   PromptCacheKeyPlugin,
   ...WebSearchPlugins,
