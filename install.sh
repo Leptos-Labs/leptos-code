@@ -49,7 +49,7 @@ main() {
     case ${SHELL##*/} in zsh) rc=.zshrc;; bash) rc=.bashrc;; *) rc=.profile;; esac
     printf '\n%s is not in your PATH yet. Add it, then open a new terminal:\n  echo '\''export PATH="%s:$PATH"'\'' >> ~/%s\n' "$bin" "$bin" "$rc"
   fi
-  printf '\nStart it in the folder of a project with: leptos-code\nThe first time, /login signs you in to your Leptos.\n'
+  printf '\nStart it in the folder of a project with: leptos-code\nThe first time, /login asks where your models come from: a Leptos, or your own API key.\n'
 }
 
 main
