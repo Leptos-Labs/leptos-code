@@ -1442,8 +1442,11 @@ export function Prompt(props: PromptProps) {
       if (newSessionID !== undefined) created.request.catch(() => args.restoreNewSessionID(newSessionID))
       sessionID = created.id
       session = data.session.get(created.id)
+      const beginAuto = local.auto.begin(created.id, directory ? { directory } : location)
       newSession = {
+        // The mode has to be there before the first message is.
         gate: created.request.then(async (info) => {
+          await beginAuto()
           if (terminalEnvironment.variables !== undefined) {
             await client.api.session.environment({ sessionID: created.id, variables: terminalEnvironment.variables })
           }
@@ -1793,16 +1796,22 @@ export function Prompt(props: PromptProps) {
       .find((item) => item.providerID === selected?.providerID && item.id === selected?.modelID)
     return model ? limitLabel(limits.usage(model), model) : undefined
   })
+  const isAuto = createMemo(
+    () => local.auto.isOn(props.sessionID) && local.agent.current(props.sessionID)?.id !== "plan",
+  )
   const highlight = createMemo(() => {
     if (muted()) return theme.border.base
     if (store.mode === "shell")
       // The new designs' interactive color matches the first agent's, so shell takes the second categorical color.
       return newDesigns() ? (theme.categorical[1] ?? theme.categorical[0])[400] : theme.text.action.primary.selected
+    if (isAuto()) return theme.text.feedback.warning.base
     return props.accent ?? promptDisplay().agentColor ?? theme.border.base
   })
-  const agentLabel = createMemo(() =>
-    store.mode === "shell" ? "Shell" : (props.agentLabel ?? promptDisplay().agentLabel),
-  )
+  const agentLabel = createMemo(() => {
+    if (store.mode === "shell") return "Shell"
+    if (props.agentLabel) return props.agentLabel
+    return isAuto() && promptDisplay().agentLabel === "Build" ? "Auto" : promptDisplay().agentLabel
+  })
   const animateMetadata = !revealedPromptMetadata.has(local)
   const metadataAnimationsEnabled = () => animationsEnabled() && animateMetadata
   const agentMetaAlpha = createFadeIn(() => !!agentLabel(), metadataAnimationsEnabled)
@@ -2094,7 +2103,7 @@ export function Prompt(props: PromptProps) {
               <PromptMetadataRow
                 mode={store.mode}
                 agent={agentLabel()}
-                auto={local.permission.mode === "autoaccept"}
+                auto={isAuto() && promptDisplay().agentLabel !== "Build"}
                 model={promptDisplay().modelLabel}
                 provider={promptDisplay().providerLabel}
                 variant={promptDisplay().variant}

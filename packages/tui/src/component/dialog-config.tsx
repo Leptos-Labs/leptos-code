@@ -156,16 +156,6 @@ export const settings: Setting[] = [
     keywords: ["directory", "cwd", "inherit"],
   },
   {
-    title: "Permissions",
-    category: "Session",
-    path: ["session", "permissions"],
-    description: "Whether permission requests ask you or auto accept",
-    default: "prompt",
-    values: ["prompt", "autoaccept"],
-    labels: ["prompt", "auto accept"],
-    keywords: ["approve", "accept", "permission requests"],
-  },
-  {
     title: "Mode",
     category: "Tabs",
     path: ["tabs", "mode"],

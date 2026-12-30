@@ -14,8 +14,16 @@ export interface PermissionEvaluation {
   readonly resources: ReadonlyArray<string>
   readonly metadata?: Record<string, unknown>
   readonly source?: Permission.Source
+  /** The absolute paths behind `resources`, for the actions that are about files. */
+  readonly paths?: ReadonlyArray<string>
+  /** The user's own rule for each resource, from their config or the session: never one of the project's config. */
+  readonly own?: ReadonlyArray<Permission.Rule | undefined>
+  /** Whether an earlier "Allow always" covers this. */
+  readonly saved?: boolean
   effect: Permission.Effect
   message?: string
+  /** Set to offer no "Allow always" for this request. */
+  once?: boolean
 }
 
 export interface PermissionHooks {

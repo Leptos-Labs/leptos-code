@@ -324,6 +324,27 @@ describe("Permission", () => {
     }),
   )
 
+  it.effect("a question for every time isn't answered by an unattended approval", () =>
+    Effect.gen(function* () {
+      yield* setup([{ action: "read", resource: "*", effect: "allow" }])
+      const hooks = yield* PluginHooks.Service
+      const service = yield* Permission.Service
+      yield* hooks.register("permission", "evaluate", (event) =>
+        Effect.sync(() => {
+          event.effect = "ask"
+          event.once = true
+        }),
+      )
+      const error = yield* service
+        .assert(assertion())
+        .pipe(
+          Effect.provideService(Permission.Unattended, [{ action: "*", resource: "*", effect: "allow" }]),
+          Effect.flip,
+        )
+      expect(error).toBeInstanceOf(Permission.BlockedError)
+    }),
+  )
+
   it.effect("evaluates against an explicit agent", () =>
     Effect.gen(function* () {
       yield* setup([{ action: "read", resource: "*", effect: "allow" }])

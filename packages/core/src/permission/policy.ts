@@ -125,7 +125,7 @@ export function fallback(base: Policy, secondary: Policy): Policy {
   return Policy.fallback({ base, secondary })
 }
 
-function matchLast(
+export function matchLast(
   rules: Permission.Ruleset,
   action: string,
   resource: string,

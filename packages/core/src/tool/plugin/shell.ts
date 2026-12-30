@@ -1,5 +1,6 @@
 export * as ShellTool from "./shell.js"
 
+import { Root } from "@leptos/code"
 import { ToolFailure } from "@opencode/ai/effect"
 import type { Context } from "@opencode/plugin/effect/plugin"
 import type { ShellCreateBefore } from "@opencode/plugin/effect/shell"
@@ -459,9 +460,20 @@ export const Plugin = {
       })
       yield* Effect.forEach(
         requests,
-        (request) => permission.assert({ ...request, ...Permission.invocation(context) }),
+        (request) =>
+          permission.assert({
+            ...request,
+            metadata: {
+              ...("metadata" in request && request.metadata),
+              command: invocation.command,
+              cwd: target.absolute,
+            },
+            ...Permission.invocation(context),
+          }),
         { discard: true },
       )
+      // Only now: the rules and the user judged the command as the model wrote it.
+      if (target.environment.local) invocation.command = Root.withPkexec(invocation.command)
       // Local and workspace targets validate the directory upfront so a missing cwd fails before spawning.
       // Paired machines skip the upfront stat RPC (saving 1 full wire RTT per shell call) because the worker
       // validates cwd on spawn; we stat only on spawn failure to report the exact directory error.

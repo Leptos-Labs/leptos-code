@@ -258,12 +258,9 @@ export function Session(props: {
       (sessionID) => data.session.permission.list(sessionID) ?? [],
     )
   })
-  const promptedPermissions = createMemo(() =>
-    local.permission.mode === "autoaccept" ? permissions().filter((request) => request.metadata?.required === true) : permissions(),
-  )
   // The shown request stays until it is answered, so a newer one can't take its place under the cursor.
   const promptedPermission = createMemo((previous?: PermissionRequest) => {
-    const requests = promptedPermissions()
+    const requests = permissions()
     return requests.find((request) => request.id === previous?.id) ?? requests[0]
   })
   const forms = createMemo(() => {
@@ -299,14 +296,14 @@ export function Session(props: {
     tab: undefined as string | undefined,
   })
   const composerVisible = createMemo(
-    () => promptedPermissions().length === 0 && (composer.open || (!!session()?.parentID && forms().length === 0)),
+    () => permissions().length === 0 && (composer.open || (!!session()?.parentID && forms().length === 0)),
   )
   props.onTerminalPicker?.(() => setComposer({ open: true, tab: "terminals" }))
   onCleanup(() => props.onTerminalPicker?.(undefined))
   createEffect(() => {
     if (props.promptMuted && composer.open) setComposer("open", false)
   })
-  const disabled = createMemo(() => promptedPermissions().length > 0 || forms().length > 0)
+  const disabled = createMemo(() => permissions().length > 0 || forms().length > 0)
 
   const renderer = useRenderer()
   // Prepended so off-screen rows unmount before the shared terminal dimensions, and anything reading them, update.
@@ -381,24 +378,6 @@ export function Session(props: {
   const scrollAcceleration = createMemo(() => getScrollAcceleration(config))
   const toast = useToast()
   const restorePrompt = usePromptRestore()
-  const autoApproved = new Set<string>()
-  createEffect(() => {
-    if (local.permission.mode !== "autoaccept") return
-    permissions().forEach((request) => {
-      if (request.metadata?.required === true || autoApproved.has(request.id)) return
-      autoApproved.add(request.id)
-      void data.session.permission
-        .reply({
-          sessionID: request.sessionID,
-          decision: "once",
-          requestID: request.id,
-        })
-        .catch((error) => {
-          autoApproved.delete(request.id)
-          toast.error(error)
-        })
-    })
-  })
   const editor = useEditorContext()
   const [rowsSynced, setRowsSynced] = createSignal(false)
   let pendingWindow: { oldest?: string; first?: SessionRow; start: number; end?: number } | undefined
@@ -2095,7 +2074,7 @@ export function Session(props: {
               />
               <Switch>
                 <Match when={composerVisible()}>{null}</Match>
-                <Match when={promptedPermissions().length > 0}>
+                <Match when={permissions().length > 0}>
                   <Show when={promptedPermission()?.id} keyed>
                     {(_) => {
                       const request = promptedPermission()
@@ -3391,11 +3370,8 @@ export function genericToolSummary(tool: string, input: Record<string, unknown>)
 function useToolPermission(part: () => SessionMessageAssistantTool | undefined) {
   const ctx = use()
   const data = useData()
-  const local = useLocal()
   return createMemo(() => {
-    const request = data.session.permission
-      .list(ctx.sessionID)
-      ?.find((item) => local.permission.mode !== "autoaccept" || item.metadata?.required === true)
+    const request = data.session.permission.list(ctx.sessionID)?.[0]
     return request?.source?.type === "tool" && request.source.id === part()?.id
   })
 }

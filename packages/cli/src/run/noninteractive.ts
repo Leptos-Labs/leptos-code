@@ -1,3 +1,4 @@
+import { Mode } from "@leptos/code/mode"
 import {
   ClientError,
   type EventSubscribeOutput,
@@ -72,6 +73,12 @@ export async function runNonInteractivePrompt(input: Input) {
   const stream = input.client.event.subscribe({ signal: controller.signal })[Symbol.asyncIterator]()
   if ((await stream.next()).done) throw new Error("Event stream disconnected before prompt admission")
 
+  // The server decides what auto mode allows. What it still asks about is turned down below: nobody is here to answer.
+  if (input.auto)
+    await input.client
+      .rpc(Mode.Definition)
+      .set({ sessionID: input.sessionID, auto: true }, { location: input.location })
+
   const messageID = SessionMessage.ID.create()
   const render = renderer(input)
   const state = {
@@ -100,19 +107,18 @@ export async function runNonInteractivePrompt(input: Input) {
   }
 
   const replyPermission = async (request: PermissionRequest) => {
-    const approve = input.auto && request.metadata?.required !== true
-    if (!approve)
-      UI.println(
-        UI.Style.TEXT_WARNING_BOLD + "!",
-        UI.Style.TEXT_NORMAL +
-          `permission requested: ${request.action} (${request.resources.join(", ")}); auto-rejecting`,
-      )
+    UI.println(
+      UI.Style.TEXT_WARNING_BOLD + "!",
+      UI.Style.TEXT_NORMAL +
+        `permission requested: ${request.action} (${request.resources.join(", ")}); auto-rejecting` +
+        (request.message ? ` (${request.message})` : ""),
+    )
     await input.client.permission
       .reply({
         sessionID: request.sessionID,
         requestID: request.id,
-        decision: approve ? "once" : "reject",
-        ...(approve ? {} : { message: PERMISSION_REJECTED_FEEDBACK }),
+        decision: "reject",
+        message: PERMISSION_REJECTED_FEEDBACK,
       })
       .catch(() => {})
   }

@@ -9,7 +9,6 @@ import { DataProvider, useData } from "../../src/context/data"
 import { LocalProvider, useLocal } from "../../src/context/local"
 import { Keymap } from "../../src/context/keymap"
 import { LocationProvider, useLocation } from "../../src/context/location"
-import { PermissionProvider } from "../../src/context/permission"
 import { RouteProvider, useRoute } from "../../src/context/route"
 import { ThemeProvider } from "../../src/context/theme"
 import { ToastProvider } from "../../src/ui/toast"
@@ -72,13 +71,11 @@ export async function renderLocal(
                     <ClientProvider api={createApi(calls.fetch)}>
                       <DataProvider directory={directory}>
                         <LocationProvider>
-                          <PermissionProvider>
-                            <LocalProvider>
-                              <DialogProvider>
-                                <Probe />
-                              </DialogProvider>
-                            </LocalProvider>
-                          </PermissionProvider>
+                          <LocalProvider>
+                            <DialogProvider>
+                              <Probe />
+                            </DialogProvider>
+                          </LocalProvider>
                         </LocationProvider>
                       </DataProvider>
                     </ClientProvider>

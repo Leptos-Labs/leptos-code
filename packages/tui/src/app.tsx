@@ -51,6 +51,7 @@ import {
 } from "./context/runtime"
 import { DialogProvider, useDialog } from "./ui/dialog"
 import { Leptos } from "@leptos/code/rpc"
+import { DialogCheckModel } from "./component/dialog-check-model"
 import { DialogLogin } from "./component/dialog-login"
 import { ErrorComponent } from "./component/error-component"
 import { PluginRouteMissing } from "./component/plugin-route-missing"
@@ -65,7 +66,6 @@ import { DataProvider, useData } from "./context/data"
 import { SessionTabsProvider, useSessionTabs } from "./context/session-tabs"
 import { LocationProvider, useLocation } from "./context/location"
 import { LocalProvider, useLocal } from "./context/local"
-import { PermissionProvider } from "./context/permission"
 import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
@@ -408,53 +408,51 @@ export const run = Effect.fn("Tui.run")(function* (input: TuiInput) {
                                               service={service}
                                               reconnectDelay={input.reconnectDelay}
                                             >
-                                              <PermissionProvider>
-                                                <DataProvider directory={directory}>
-                                                  <LocationProvider>
-                                                    <SessionTabsProvider>
-                                                      <SessionTerminalsProvider>
-                                                        <ThemeProvider
-                                                          mode={mode}
-                                                          source={createThemeSource(global.config)}
-                                                        >
-                                                          <ThemeErrorToast />
-                                                          <ClientMcp />
-                                                          <LocalProvider>
-                                                            <PromptStashProvider>
-                                                              <DialogProvider>
-                                                                <FrecencyProvider>
-                                                                  <PromptHistoryProvider>
-                                                                    <PromptRefProvider>
-                                                                      <EditorContextProvider>
-                                                                        <AttentionProvider>
-                                                                          <UpdateNotificationProvider
-                                                                            updater={input.updater}
-                                                                          >
-                                                                            <PanelProvider>
-                                                                              <MediaProvider directory={mediaDirectory}>
-                                                                                <PluginProvider
-                                                                                  packages={input.packages}
-                                                                                  directories={pluginDirectories}
-                                                                                >
-                                                                                  <App />
-                                                                                </PluginProvider>
-                                                                              </MediaProvider>
-                                                                            </PanelProvider>
-                                                                          </UpdateNotificationProvider>
-                                                                        </AttentionProvider>
-                                                                      </EditorContextProvider>
-                                                                    </PromptRefProvider>
-                                                                  </PromptHistoryProvider>
-                                                                </FrecencyProvider>
-                                                              </DialogProvider>
-                                                            </PromptStashProvider>
-                                                          </LocalProvider>
-                                                        </ThemeProvider>
-                                                      </SessionTerminalsProvider>
-                                                    </SessionTabsProvider>
-                                                  </LocationProvider>
-                                                </DataProvider>
-                                              </PermissionProvider>
+                                              <DataProvider directory={directory}>
+                                                <LocationProvider>
+                                                  <SessionTabsProvider>
+                                                    <SessionTerminalsProvider>
+                                                      <ThemeProvider
+                                                        mode={mode}
+                                                        source={createThemeSource(global.config)}
+                                                      >
+                                                        <ThemeErrorToast />
+                                                        <ClientMcp />
+                                                        <LocalProvider>
+                                                          <PromptStashProvider>
+                                                            <DialogProvider>
+                                                              <FrecencyProvider>
+                                                                <PromptHistoryProvider>
+                                                                  <PromptRefProvider>
+                                                                    <EditorContextProvider>
+                                                                      <AttentionProvider>
+                                                                        <UpdateNotificationProvider
+                                                                          updater={input.updater}
+                                                                        >
+                                                                          <PanelProvider>
+                                                                            <MediaProvider directory={mediaDirectory}>
+                                                                              <PluginProvider
+                                                                                packages={input.packages}
+                                                                                directories={pluginDirectories}
+                                                                              >
+                                                                                <App />
+                                                                              </PluginProvider>
+                                                                            </MediaProvider>
+                                                                          </PanelProvider>
+                                                                        </UpdateNotificationProvider>
+                                                                      </AttentionProvider>
+                                                                    </EditorContextProvider>
+                                                                  </PromptRefProvider>
+                                                                </PromptHistoryProvider>
+                                                              </FrecencyProvider>
+                                                            </DialogProvider>
+                                                          </PromptStashProvider>
+                                                        </LocalProvider>
+                                                      </ThemeProvider>
+                                                    </SessionTerminalsProvider>
+                                                  </SessionTabsProvider>
+                                                </LocationProvider>
+                                              </DataProvider>
                                             </ClientProvider>
                                           </RouteProvider>
                                         </ToastProvider>
@@ -1065,6 +1063,32 @@ function App() {
         palette: undefined,
         run: () => {
           local.agent.move(-1)
+        },
+      },
+      {
+        name: "leptos.auto",
+        title: "Auto mode on or off (/auto model picks what checks it)",
+        category: "Agent",
+        slash: { name: "auto", arguments: "optional" as const },
+        run: (input?: string) => {
+          const word = input?.trim() ?? ""
+          if (word === "model") return void dialog.replace(() => <DialogCheckModel />)
+          if (word && word !== "on" && word !== "off")
+            return toast.show({
+              message: "/auto turns it on or off, /auto model picks what checks it",
+              variant: "info",
+            })
+          dialog.clear()
+          const isOn = word ? word === "on" : !local.auto.isOn()
+          // (in plan mode nothing is changed, so there is nothing to go on with)
+          if (isOn && local.agent.current()?.id === "plan") local.agent.set("build")
+          local.auto.set(isOn)
+          toast.show({
+            message: isOn
+              ? "Auto mode: it goes on without asking, except where that could hurt"
+              : "Auto mode is off: it asks before it changes or runs something",
+            variant: "info",
+          })
         },
       },
       {

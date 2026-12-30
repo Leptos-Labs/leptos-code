@@ -14,6 +14,7 @@ import { ConfigAgentV1 } from "../../v1/config/agent.js"
 import { ConfigMigrateV1 } from "../../v1/config/migrate.js"
 import { Global } from "@opencode/util/global"
 import { Permission } from "../../permission.js"
+import { PermissionOwn } from "../../permission/own.js"
 import type { FileAccess } from "../../file-access.js"
 import type { ReadTool } from "../../tool/plugin/read.js"
 import type { EditTool } from "../../tool/plugin/edit.js"
@@ -62,9 +63,12 @@ export const Plugin = define({
       reload: ctx.agent.reload(),
     })
     yield* ctx.agent.transform((editor) => {
-      const permissions = expandPermissions(
-        loaded.documents.flatMap((document) => document.info.permissions ?? []),
-        global.home,
+      const permissionsOf = (document: Document, rules: Permission.Ruleset) => {
+        const expanded = expandPermissions(rules, global.home)
+        return PermissionOwn.isOwn(document, global) ? PermissionOwn.mark(expanded) : expanded
+      }
+      const permissions = loaded.documents.flatMap((document) =>
+        permissionsOf(document, document.info.permissions ?? []),
       )
       const configuredDefault = Config.latest(loaded.documents, "default_agent")
       if (configuredDefault !== undefined) editor.default(Agent.ID.make(configuredDefault))
@@ -98,7 +102,7 @@ export const Plugin = define({
             if (item.color !== undefined) agent.color = item.color
             if (item.steps !== undefined) agent.steps = item.steps
             if (item.permissions !== undefined) {
-              agent.permissions.push(...expandPermissions(item.permissions, global.home))
+              agent.permissions.push(...permissionsOf(document, item.permissions))
             }
           })
         }
@@ -115,7 +119,7 @@ function expandPermissions(rules: Permission.Ruleset, home: string): Permission.
   // Expand only resources tools resolve as filesystem paths. Bash resources are raw shell text:
   // rewriting `$HOME/private/**` would miss `$HOME/private/key`, and safe expansion needs shell-aware parsing.
   return rules.map((rule) =>
-    isPathAction(rule.action) ? { ...rule, resource: expandHome(rule.resource, home) } : rule,
+    isPathAction(rule.action) ? { ...rule, resource: expandHome(rule.resource, home) } : { ...rule },
   )
 }
 
