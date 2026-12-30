@@ -1,4 +1,4 @@
-// Copied from the Leptos CLI (cli/remote.js) as it is: both speak the same protocol with the server (server/remote.js there).
+// Copied from the Leptos CLI (cli/remote.js) with only the words for signing in changed: both speak the same protocol with the server (server/remote.js there).
 // A session shared with the website: this terminal calls out, nothing listens here.
 import { readSse } from "./sse.js";
 
@@ -14,7 +14,7 @@ const CHOICES = new Set(["once", "always", "no"]);
 const GROWS = new Set(["text", "thought"]);
 
 const REASONS = {
-  key: "the server doesn't take this key any more: leptos login makes a new one",
+  key: "the server doesn't take this key any more: /login makes a new one",
   gone: "the server doesn't have this session any more (it restarted, or this computer was away too long)",
   old: "this Leptos can't show sessions on its website yet: it needs an update",
   full: "too many sessions are shared already",
