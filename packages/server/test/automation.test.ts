@@ -233,7 +233,11 @@ it.live("runs due automations in standalone ServerProcess.start without lifecycl
     const api = OpenCode.make({ baseUrl: server.base, headers: server.headers })
 
     yield* Effect.promise(async () => {
-      const session = await api.session.create({ location: { directory: dir } })
+      const session = await api.session.create({
+        location: { directory: dir },
+        // (nobody is there to answer: what Leptos Code would ask about has to be allowed)
+        permissions: ["execute", "opencode_models"].map((action) => ({ action, resource: "*", effect: "allow" as const })),
+      })
       const created = await api.experimental.automation.create({
         sessionID: session.id,
         name: "models",

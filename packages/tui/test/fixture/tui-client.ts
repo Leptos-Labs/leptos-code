@@ -182,6 +182,10 @@ export function createFetch(override?: FetchHandler, events?: ReturnType<typeof 
     if (url.pathname === "/api/rpc/opencode.goal/get") return json({ output: null })
     // Every session shown asks whether it is in auto mode.
     if (url.pathname === "/api/rpc/leptos.mode/get") return json({ output: { sessionID: "ses", auto: false } })
+    if (url.pathname === "/api/rpc/leptos.remote/get")
+      return json({ output: { state: "off", url: "", why: "" } })
+    if (url.pathname === "/api/rpc/leptos.trust/leftOut") return json({ output: { folders: [] } })
+    if (url.pathname === "/api/rpc/leptos.ultra/get") return json({ output: { on: false, now: false, doing: "" } })
     throw new Error(`unexpected request: ${url.pathname}`)
   }
   fetch.preconnect = () => {}

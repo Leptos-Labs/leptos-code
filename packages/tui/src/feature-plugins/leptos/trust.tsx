@@ -10,10 +10,6 @@ export default Plugin.define({
   setup(context) {
     const rpc = context.client.rpc(Trust.Definition)
     const asked = new Set<string>()
-    const place = createMemo((): LocationRef | undefined => {
-      const route = context.ui.router.current()
-      return (route.type === "session" && context.data.session.get(route.sessionID)?.location) || context.location
-    })
     const failed = (error: unknown) =>
       context.ui.toast.show({ message: error instanceof Error ? error.message : String(error), variant: "error" })
 
@@ -56,20 +52,24 @@ export default Plugin.define({
       context.ui.toast.show({ message: "The folder's own settings are used now.", variant: "success" })
     }
 
-    createEffect(
-      on(
-        () => place()?.directory,
-        (directory) => {
-          const location = place()
-          if (!directory || !location || asked.has(directory)) return
-          asked.add(directory)
-          void ask(location, false).catch(failed)
-        },
-      ),
-    )
     context.ui.slot({
       append: "app",
       render() {
+        const place = createMemo((): LocationRef | undefined => {
+          const route = context.ui.router.current()
+          return (route.type === "session" && context.data.session.get(route.sessionID)?.location) || context.location
+        })
+        createEffect(
+          on(
+            () => place()?.directory,
+            (directory) => {
+              const location = place()
+              if (!directory || !location || asked.has(directory)) return
+              asked.add(directory)
+              void ask(location, false).catch(failed)
+            },
+          ),
+        )
         context.keymap.layer(() => ({
           mode: "global",
           commands: [

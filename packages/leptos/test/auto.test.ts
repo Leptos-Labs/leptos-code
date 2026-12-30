@@ -165,6 +165,15 @@ describe("build", () => {
     ])
       expect([event.action, event.effect, event.once]).toEqual([event.action, "ask", undefined])
   })
+  test("a helper that checks gets no secret file and asks nobody, in every mode", async () => {
+    world.agents.child = "check"
+    const reads = (path: string) => file("read", path, { sessionID: "child" as never })
+    for (const isAuto of [false, true]) {
+      if (isAuto) await auto()
+      expect((await reads("a.txt")).effect).toBe("allow")
+      for (const path of ["sub/.env", join(home, ".ssh", "id_ed25519")]) expect([path, (await reads(path)).effect]).toEqual([path, "deny"])
+    }
+  })
   test("a command in another folder is judged there", async () => {
     expect((await shell("cat config", { metadata: { command: "cat config", cwd: join(home, ".ssh") } })).effect).toBe(
       "ask",

@@ -38,6 +38,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@leptos/code": "workspace:*",
     "@opencode/pty": "0.6.1",
     "@opencode/client": "workspace:*",
     "@opencode/plugin": "workspace:*",

@@ -14,6 +14,7 @@ import { AbsolutePath } from "../../schema.js"
 import { Skill } from "../../skill.js"
 import { ReadToolFileSystem } from "../read-filesystem.js"
 import { Environment } from "../../environment/index.js"
+import { LeptosDocumentsPlugin } from "../../plugin/leptos/documents.js"
 
 export const name = "read"
 const LocationInput = Schema.Struct({
@@ -31,13 +32,13 @@ type Missing = { input: string; requested: FileAccess.Target; context: FileAcces
 const description = (codemode: boolean) =>
   codemode
     ? [
-        "Read a file or directory: text, images, and PDFs.",
-        "An image or PDF is attached to the execute result even if the program doesn't return it.",
+        "Read a file or directory: text, images, and the text in PDFs and Office documents (docx, xlsx, pptx, odt, ods, odp).",
+        "An image is attached to the execute result even if the program doesn't return it.",
         `A call returns one page, at most ${ReadToolFileSystem.MAX_READ_LINES} lines or ${ReadToolFileSystem.MAX_READ_BYTES / 1024} KB, and \`next\` is where the following page starts.`,
         "Use `file(path)` to read files without these limits.",
       ].join(" ")
     : [
-        "Read the contents of a file or directory. Supports text files, images, and PDFs.",
+        "Read the contents of a file or directory. Supports text files, images, and the text in PDFs and Office documents (docx, xlsx, pptx, odt, ods, odp).",
         "Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line.",
         "Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
       ].join(" ")
@@ -126,10 +127,14 @@ export const Plugin = {
               }
 
               const read = (target: FileAccess.Target) =>
-                ReadToolFileSystem.read(target.environment.files, target.absolute, target.resource, {
-                  offset: input.offset,
-                  limit: input.limit,
-                })
+                LeptosDocumentsPlugin.asText(target.environment.files, target.absolute, input.path).pipe(
+                  Effect.flatMap((files) =>
+                    ReadToolFileSystem.read(files, target.absolute, target.resource, {
+                      offset: input.offset,
+                      limit: input.limit,
+                    }),
+                  ),
+                )
 
               const requested = yield* access.authorizeRead(input.path, context)
               const result = yield* read(requested).pipe(

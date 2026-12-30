@@ -12,6 +12,7 @@ import { Decide } from "./auto/decide.js"
 import { Root } from "./auto/root.js"
 import { Mode } from "./mode.js"
 import { Secrets } from "./secrets.js"
+import { Ultra } from "./ultra.js"
 
 const CHECK_MODEL = "check-model"
 const MOST_KEPT = 300
@@ -118,7 +119,14 @@ export const plugin = Effect.fn("Leptos.auto")(function* (ctx: Context, { said, 
       effect: event.effect,
       tool: event.source && tools.get(event.source.id),
     }
-    const verdict: Decide.Verdict = yield* decide(yield* lineOf(event.sessionID), event.agent, asked)
+    const line = yield* lineOf(event.sessionID)
+    const verdict: Decide.Verdict = yield* decide(line, event.agent, asked)
+    // (a helper that checks works by itself: what needs a question, it goes without)
+    if (verdict.effect === "ask" && (event.agent ?? line.at(-1)?.agent) === Ultra.CHECKER) {
+      event.effect = "deny"
+      event.message = "a helper that checks doesn't get this: go on without it"
+      return
+    }
     for (const path of Decide.existing(asked, root)) staysOld(path)
     if (verdict.effect === "ask") keep(asking, keyOf(event), asked)
     event.effect = verdict.effect

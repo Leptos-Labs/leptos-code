@@ -721,6 +721,8 @@ export function Autocomplete(props: {
           ) {
             score *= 2
           }
+          // (Leptos) /plugin is there next to /plugins
+          if (displayResult?.target === prefix + searchValue) score *= 2
           const frecencyScore = objResults.obj.path ? frecency.getFrecency(objResults.obj.path) : 0
           return score * (1 + frecencyScore)
         },

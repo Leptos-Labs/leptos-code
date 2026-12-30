@@ -1,8 +1,9 @@
 export * as SessionRestart from "./restart.js"
 
-import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect"
+import { Cause, Clock, Context, Effect, Exit, Layer, Option, Schema } from "effect"
 import { isReadonlyArrayNonEmpty } from "effect/Array"
 import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { GoingOn } from "@leptos/code/going-on"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
 import { ID } from "@opencode/schema/shell"
 import { ShellPersistent } from "@opencode/schema/shell-persistent"
@@ -53,6 +54,12 @@ const CONTINUE_AFTER_SERVER_RESTART =
 const RESUME_EXHAUSTED = {
   type: "aborted",
   message: "Execution was interrupted repeatedly and will not be resumed automatically.",
+} as const
+
+// (Leptos) What was cut off long ago isn't expected any more.
+const TOO_OLD = {
+  type: "aborted",
+  message: "This was cut off more than a week ago, so it didn't go on by itself. Say so if it still has to be done.",
 } as const
 
 export interface Options {
@@ -160,12 +167,14 @@ export const layer = (options?: Options) =>
         // counted by the next sweep and the budget cannot be dodged.
         const attempts = yield* store.countResume(sessionID)
         if (attempts === undefined) return false
-        if (attempts > maxAttempts) {
+        const [last] = yield* store.messages({ sessionID, order: "desc", limit: 1 }).pipe(Effect.orElseSucceed(() => []))
+        const isOld = GoingOn.isTooOld(last?.time.created.epochMilliseconds, yield* Clock.currentTimeMillis)
+        if (attempts > maxAttempts || isOld) {
           // Terminalize instead: the release hook clears the claim, resets the counter and
           // silences the doorbell atomically with the terminal event.
           yield* bus.publish(
             SessionEvent.Execution.Failed,
-            { sessionID, error: RESUME_EXHAUSTED },
+            { sessionID, error: isOld ? TOO_OLD : RESUME_EXHAUSTED },
             {
               commit: () => store.release(sessionID).pipe(Effect.andThen(SessionDoorbell.silence(db, sessionID))),
             },

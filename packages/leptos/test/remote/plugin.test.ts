@@ -18,12 +18,13 @@ afterEach(async () => {
 
 function signedIn(url: string) {
   const folder = mkdtempSync(join(tmpdir(), "leptos-remote-"))
-  const before = process.env.LEPTOS_CONFIG
+  const names = ["LEPTOS_CONFIG", "LEPTOS_URL", "LEPTOS_KEY"] as const
+  const before = names.map((name) => process.env[name])
+  for (const name of names) delete process.env[name]
   process.env.LEPTOS_CONFIG = join(folder, "config")
   SignIn.save({ url, key: "lp-one" })
   cleanups.push(() => {
-    if (before === undefined) delete process.env.LEPTOS_CONFIG
-    else process.env.LEPTOS_CONFIG = before
+    names.forEach((name, at) => (before[at] === undefined ? delete process.env[name] : (process.env[name] = before[at])))
     rmSync(folder, { recursive: true })
   })
 }

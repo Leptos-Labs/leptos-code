@@ -24,7 +24,7 @@ test("the user's own files count as their own", () => {
     "/home/me/.config/leptos-code/agent/x.md",
     "/home/me/.opencode/opencode.json",
     "/home/me/opencode.json",
-    "/etc/opencode/opencode.json",
+    "/etc/leptos-code/opencode.json",
     undefined,
   ])
     expect([path, says(path)]).toEqual([path, "allow"])

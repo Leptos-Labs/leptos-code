@@ -781,7 +781,10 @@ describe("Environments", () => {
           target: cwd,
           policy: Effect.succeed(PermissionPolicy.empty),
         })
-        expect(requests).toMatchObject([{ action: "external_directory", resources: ["/home/sandbox/sub/*"] }])
+        expect(requests).toMatchObject([
+          { action: "external_directory", resources: ["/home/sandbox/sub/*"] },
+          { action: "shell", resources: ["cd ~/sub"] },
+        ])
 
         // Unexpanded ~other must never read host /etc/passwd or silently resolve under /workspace.
         const otherErr = yield* ShellPermissions.requests(access, {

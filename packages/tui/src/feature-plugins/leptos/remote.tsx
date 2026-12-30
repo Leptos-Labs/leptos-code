@@ -1,6 +1,6 @@
 import { Remote, type Shared } from "@leptos/code/remote/rpc"
 import { Plugin } from "@opencode/plugin/tui"
-import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, on, Show } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
 
 const HELP = "There you can read along, send messages and allow what it asks, from any device where you are signed in."
@@ -47,7 +47,6 @@ export default Plugin.define({
         if (next.state === "off" && next.why && isOpen(sessionID)) say(`Not on the website: ${next.why}`, "warning")
       })
     let unlisten = listen()
-    onCleanup(() => unlisten())
 
     const start = async (sessionID: string, name: string) => {
       asked.add(sessionID)
@@ -132,12 +131,14 @@ export default Plugin.define({
       },
     })
     // (the service that restarted took the line for its events with it)
-    onCleanup(
-      context.data.on("server.connected", () => {
-        unlisten()
-        unlisten = listen()
-        for (const sessionID of Object.keys(shared)) void load(sessionID)
-      }),
-    )
+    const forget = context.data.on("server.connected", () => {
+      unlisten()
+      unlisten = listen()
+      for (const sessionID of Object.keys(shared)) void load(sessionID)
+    })
+    return () => {
+      forget()
+      unlisten()
+    }
   },
 })

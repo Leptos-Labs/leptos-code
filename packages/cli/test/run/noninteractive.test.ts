@@ -259,6 +259,7 @@ function successfulGrep(inboxID: string): V2Event[] {
 async function run(input: {
   turn: (inboxID: string) => V2Event[]
   pendingForms?: FormInfo[]
+  leftOut?: { folder: string; settings: string[] }[]
   auto?: boolean
   standalone?: boolean
   format?: "default" | "json"
@@ -296,7 +297,7 @@ async function run(input: {
     }
   })()
   spyOn(sdk.event, "subscribe").mockImplementation((() => stream) as typeof sdk.event.subscribe)
-  spyOn(sdk, "rpc").mockImplementation((() => ({ set: setMode })) as never)
+  spyOn(sdk, "rpc").mockImplementation((() => ({ set: setMode, leftOut: async () => ({ folders: input.leftOut ?? [] }) })) as never)
   spyOn(sdk.permission, "list").mockImplementation(() => ok([]) as never)
   spyOn(sdk.permission, "reply").mockImplementation(() => ok(undefined) as never)
   spyOn(sdk.session.form, "list").mockImplementation(
@@ -1089,6 +1090,21 @@ describe("runNonInteractivePrompt", () => {
     controller.abort()
     closed.reject(new ClientError("Transport", { detail: "ECONNRESET" }))
     expect(await output).toMatchObject({ stdout: "", stderr: "", exitCode: 0 })
+  })
+
+  test("says on stderr which settings of an untrusted folder are left out", async () => {
+    const shown = spyOn(process.stderr, "write").mockImplementation(() => true)
+    try {
+      await run({
+        leftOut: [{ folder: "/work/cloned", settings: [".opencode", "opencode.json"] }],
+        turn: (id) => [prompted(id), settled()],
+      })
+      const text = shown.mock.calls.map(([part]) => String(part)).join("")
+      expect(text).toContain("/work/cloned/.opencode, /work/cloned/opencode.json")
+      expect(text).toContain("trust")
+    } finally {
+      shown.mockRestore()
+    }
   })
 
   test("--auto is for the server to decide: what it still asks about is rejected", async () => {
