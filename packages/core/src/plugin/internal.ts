@@ -41,6 +41,7 @@ import { Formatter } from "../formatter.js"
 import { Generate } from "../generate.js"
 import { Form } from "../form.js"
 import { FileSystem } from "../filesystem.js"
+import { LocationLifecycle } from "../location-lifecycle.js"
 import { LocationWatcherPolicy } from "../filesystem/location-watcher-policy.js"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
@@ -123,6 +124,7 @@ import { PlanPlugin } from "./plan.js"
 import { GoalPlugin } from "./goal.js"
 import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
 import { LeptosPlugin } from "@leptos/code"
+import { LeptosRemotePlugin } from "./leptos-remote.js"
 import { PromptCacheKeyPlugin } from "./provider/prompt-cache-key.js"
 import { ProviderRefresh } from "./provider/refresh.js"
 import { DynamicProviderPlugin } from "./provider/dynamic.js"
@@ -166,6 +168,7 @@ const nodes = [
   Formatter.node,
   Generate.node,
   GoalPlugin.locksNode,
+  LocationLifecycle.node,
   LocationWatcherPolicy.node,
   FileSystem.node,
   FSUtil.node,
@@ -240,6 +243,7 @@ const pre = [
   VcsHgPlugin.Plugin,
   // The only provider: a repository can add none, so the key goes to nobody else.
   LeptosPlugin,
+  LeptosRemotePlugin.Plugin,
   PromptCacheKeyPlugin,
   ...WebSearchPlugins,
   PatchTool.Plugin,
