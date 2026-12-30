@@ -241,7 +241,7 @@ describe("ReadTool", () => {
       expect(readCatalog.signature).not.toContain("lineCount")
       expect(readCatalog.signature).toContain("@integer @exclusiveMinimum 0")
       expect(inCodeMode.codeModeCatalog?.tools[0]?.description).toBe(
-        "Read a file or directory: text, images, and PDFs. An image or PDF is attached to the execute result even if the program doesn't return it. A call returns one page, at most 2000 lines or 50 KB, and `next` is where the following page starts. Use `file(path)` to read files without these limits.",
+        "Read a file or directory: text, images, and the text in PDFs and Office documents (docx, xlsx, pptx, odt, ods, odp). An image is attached to the execute result even if the program doesn't return it. A call returns one page, at most 2000 lines or 50 KB, and `next` is where the following page starts. Use `file(path)` to read files without these limits.",
       )
       const demoted = yield* registry.snapshot(undefined, { tools: { direct: new Set(["read"]) } })
       expect(demoted.definitions.map((tool) => tool.name)).toEqual(["read", "execute"])
@@ -615,10 +615,31 @@ describe("ReadTool", () => {
     }),
   )
 
-  it.effect("returns PDFs as native media", () =>
+  // (Leptos) Its models take text and pictures, so a document is the text in it.
+  it.effect("returns the text in a Word file, a page at a time", () =>
     Effect.gen(function* () {
-      const pdf = "JVBERi0xLjcK"
-      readBytes = Buffer.from(pdf, "base64")
+      readBytes = Buffer.from(
+        "UEsDBBQAAAAIAMaGnl0E9/TXTQAAAIgAAAARAAAAd29yZC9kb2N1bWVudC54bWyzKbdKyU8uzU3NK7GzKbdKyk+pBNEFIKIIRJTYOZcWFWUml+aU5iqUZZYkptrog0RBZBGYLEDX4JiSqKCWmFtgreCcj0WxPswafSS7AVBLAQIUAxQAAAAIAMaGnl0E9/TXTQAAAIgAAAARAAAAAAAAAAAAAACAAQAAAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAAAQABAD8AAAB8AAAAAAA=",
+        "base64",
+      )
+      const registry = yield* Tool.Service
+      const read = (input: object) =>
+        executeTool(registry, { sessionID, ...toolIdentity, call: { type: "tool-call", id: "call-word", name: "read", input } })
+
+      expect(yield* read({ path: "cv.docx" })).toMatchObject({
+        status: "completed",
+        content: [{ type: "text", text: "Read file cv.docx, lines 1-2\n1: Curriculum vitae\n2: Ada & Co" }],
+      })
+      expect(yield* read({ path: "cv.docx", offset: 2, limit: 1 })).toMatchObject({
+        status: "completed",
+        content: [{ type: "text", text: "Read file cv.docx, lines 2-2\n2: Ada & Co" }],
+      })
+    }),
+  )
+
+  it.effect("says why a PDF can't be read", () =>
+    Effect.gen(function* () {
+      readBytes = Buffer.from("%PDF-1.7\n")
       const registry = yield* Tool.Service
 
       expect(
@@ -627,19 +648,7 @@ describe("ReadTool", () => {
           ...toolIdentity,
           call: { type: "tool-call", id: "call-pdf", name: "read", input: { path: "document.pdf" } },
         }),
-      ).toMatchObject({
-        status: "completed",
-        output: {
-          type: "media",
-          uri: pathToFileURL(path.join(process.cwd(), "document.pdf")).href,
-          mime: "application/pdf",
-          name: "document.pdf",
-        },
-        content: [
-          { type: "text", text: "PDF read successfully: document.pdf [application/pdf]" },
-          { type: "file", uri: `data:application/pdf;base64,${pdf}`, mime: "application/pdf", name: "document.pdf" },
-        ],
-      })
+      ).toMatchObject({ status: "error", error: { message: expect.stringContaining("document.pdf can't be read: ") } })
     }),
   )
 
@@ -693,7 +702,7 @@ describe("ReadTool", () => {
     }),
   )
 
-  live.live("attaches real image and PDF files without their bytes in the structured output", () =>
+  live.live("attaches a real image without its bytes in the structured output", () =>
     withTempDir((tmp) =>
       Effect.gen(function* () {
         const files = [
@@ -705,12 +714,6 @@ describe("ReadTool", () => {
               "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
               "base64",
             ),
-          },
-          {
-            name: "document.pdf",
-            mime: "application/pdf",
-            text: "PDF read successfully: document.pdf [application/pdf]",
-            bytes: Buffer.from("%PDF-1.7\ncontent"),
           },
         ]
         for (const file of files) {
