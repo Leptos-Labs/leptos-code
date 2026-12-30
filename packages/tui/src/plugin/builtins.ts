@@ -1,4 +1,6 @@
 import HomeFooter from "../feature-plugins/home/footer"
+import LeptosGoingOn from "../feature-plugins/leptos/going-on"
+import LeptosUltra from "../feature-plugins/leptos/ultra"
 import PromptBtw from "../feature-plugins/prompt/btw"
 import PromptFooter from "../feature-plugins/prompt/footer"
 import SidebarContext from "../feature-plugins/sidebar/context"
@@ -18,6 +20,8 @@ export const builtins = [
   HomeFooter,
   PromptFooter,
   PromptBtw,
+  LeptosGoingOn,
+  LeptosUltra,
   SidebarContext,
   SidebarLimit,
   SidebarMcp,

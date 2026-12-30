@@ -123,6 +123,8 @@ import { PlanPlugin } from "./plan.js"
 import { GoalPlugin } from "./goal.js"
 import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
 import { LeptosPlugin } from "@leptos/code"
+import { LeptosGoingOnPlugin } from "./leptos/going-on.js"
+import { LeptosUltraPlugin } from "./leptos/ultra.js"
 import { PromptCacheKeyPlugin } from "./provider/prompt-cache-key.js"
 import { ProviderRefresh } from "./provider/refresh.js"
 import { DynamicProviderPlugin } from "./provider/dynamic.js"
@@ -240,6 +242,8 @@ const pre = [
   VcsHgPlugin.Plugin,
   // The only provider: a repository can add none, so the key goes to nobody else.
   LeptosPlugin,
+  LeptosGoingOnPlugin.Plugin,
+  LeptosUltraPlugin.Plugin,
   PromptCacheKeyPlugin,
   ...WebSearchPlugins,
   PatchTool.Plugin,
