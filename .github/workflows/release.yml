@@ -80,4 +80,4 @@ jobs:
           [[ $TAG == "v$(jq -r .version packages/leptos/package.json)" ]]
           cd out && sha256sum -- *.tar.gz | tee SHA256SUMS
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Leptos Code $TAG" \
-            --notes "Install or update: \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh | bash\`" -- *
+            --notes "Install or update: \`curl -fsSL https://leptos.nl/install.sh | bash\`" -- *

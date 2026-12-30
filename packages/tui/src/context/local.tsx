@@ -389,7 +389,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       function parseSelection(value: ModelSelection | undefined) {
         if (!value) {
           return {
-            provider: "/login signs you in to your Leptos",
+            provider: "/login for your Leptos or your own API key",
             model: "No model",
             reasoning: false,
           }

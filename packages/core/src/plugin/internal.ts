@@ -127,10 +127,14 @@ import { LeptosPlugin } from "@leptos/code"
 import { LeptosRemotePlugin } from "./leptos-remote.js"
 import { LeptosAutoPlugin } from "./leptos-auto.js"
 import { LeptosTrustPlugin } from "./leptos-trust.js"
+import { LeptosDefaultModelPlugin } from "./leptos/default-model.js"
 import { LeptosDocumentsPlugin } from "./leptos/documents.js"
 import { LeptosGoingOnPlugin } from "./leptos/going-on.js"
 import { LeptosOthersPlugin } from "./leptos/others.js"
+import { LeptosOwnKeysPlugin } from "./leptos/own-keys.js"
 import { LeptosUltraPlugin } from "./leptos/ultra.js"
+import { ClaudeContextCapsPlugin } from "./provider/claude-context-caps.js"
+import { OpenAIContextCapsPlugin } from "./provider/openai-context-caps.js"
 import { PromptCacheKeyPlugin } from "./provider/prompt-cache-key.js"
 import { ProviderRefresh } from "./provider/refresh.js"
 import { DynamicProviderPlugin } from "./provider/dynamic.js"
@@ -247,8 +251,10 @@ const pre = [
   GoalPlugin.Plugin,
   SkillPlugin.Plugin,
   VcsHgPlugin.Plugin,
-  // The only provider: a repository can add none, so the key goes to nobody else.
+  // The only providers: a repository can add none, so a key goes to nobody else.
   LeptosPlugin,
+  LeptosOwnKeysPlugin.Plugin,
+  LeptosDefaultModelPlugin.Plugin,
   LeptosRemotePlugin.Plugin,
   LeptosAutoPlugin.Plugin,
   LeptosTrustPlugin.Plugin,
@@ -256,6 +262,8 @@ const pre = [
   LeptosGoingOnPlugin.Plugin,
   LeptosOthersPlugin.Plugin,
   LeptosUltraPlugin.Plugin,
+  ClaudeContextCapsPlugin,
+  OpenAIContextCapsPlugin,
   PromptCacheKeyPlugin,
   ...WebSearchPlugins,
   PatchTool.Plugin,

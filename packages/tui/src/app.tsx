@@ -50,9 +50,8 @@ import {
   type TuiApp,
 } from "./context/runtime"
 import { DialogProvider, useDialog } from "./ui/dialog"
-import { Leptos } from "@leptos/code/rpc"
 import { DialogCheckModel } from "./component/dialog-check-model"
-import { DialogLogin } from "./component/dialog-login"
+import { DialogLogin, DialogLogout } from "./component/dialog-login"
 import { ErrorComponent } from "./component/error-component"
 import { PluginRouteMissing } from "./component/plugin-route-missing"
 import { EditorContextProvider } from "./context/editor"
@@ -1082,7 +1081,7 @@ function App() {
       },
       {
         name: "leptos.login",
-        title: "Sign in to Leptos",
+        title: "Sign in, or add an API key",
         suggested: !connected(),
         slash: { name: "login" },
         run: () => dialog.replace(() => <DialogLogin />),
@@ -1090,15 +1089,9 @@ function App() {
       },
       {
         name: "leptos.logout",
-        title: "Sign out of Leptos",
+        title: "Sign out",
         slash: { name: "logout" },
-        run: () => {
-          dialog.clear()
-          client.api
-            .rpc(Leptos)
-            .signOut({}, { location: data.location.default() })
-            .then(() => toast.show({ message: "Signed out", variant: "success" }), toast.error)
-        },
+        run: () => dialog.replace(() => <DialogLogout />),
         category: "Leptos",
       },
       ...(app.highlights?.length

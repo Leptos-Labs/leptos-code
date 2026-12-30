@@ -54,7 +54,7 @@ export function SidebarOnboarding(props: { context: Plugin.Context; sessionID: s
               ✕
             </text>
           </box>
-          <text fg={props.context.theme.text.muted}>Your own Leptos server gives Leptos Code its models.</text>
+          <text fg={props.context.theme.text.muted}>Use the models of your Leptos, or your own API key.</text>
           <box
             id="sidebar.footer.getting-started.connect"
             flexDirection="row"

@@ -94,7 +94,7 @@ export const ModelsDevPlugin = define({
 
 const prepared = new WeakMap<readonly ModelsDev.Snapshot[], readonly ModelsDev.Snapshot[]>()
 
-function snapshots(data: readonly ModelsDev.Snapshot[]) {
+export function snapshots(data: readonly ModelsDev.Snapshot[]) {
   const cached = prepared.get(data)
   if (cached) return cached
   const result = data

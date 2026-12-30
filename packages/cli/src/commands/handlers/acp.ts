@@ -15,7 +15,7 @@ export default Runtime.handler(
   Effect.fn("cli.acp")(function* (input) {
     if (input.login) {
       const login = yield* Effect.promise(() => import("./login"))
-      return yield* login.default({ address: Option.none() })
+      return yield* login.default({ where: Option.none() })
     }
     process.env.OPENCODE_CLIENT = "acp"
     const endpoint = yield* Standalone.start()

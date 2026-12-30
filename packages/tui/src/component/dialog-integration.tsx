@@ -216,12 +216,13 @@ export function DialogIntegration(
   )
 }
 
-function manageConnections(
+export function manageConnections(
   members: IntegrationInfo[],
   choices: ConnectChoice[],
   location: LocationRef,
   dialog: ReturnType<typeof useDialog>,
   onConnected?: OnIntegrationConnected,
+  add = () => selectMethod(members[0], choices, location, dialog, onConnected),
 ) {
   dialog.replace(() => {
     const data = useData()
@@ -271,7 +272,7 @@ function manageConnections(
                 {
                   title: "Add account",
                   value: "add",
-                  onSelect: () => selectMethod(integration, choices, location, dialog, onConnected),
+                  onSelect: add,
                 },
               ]
             : []),
@@ -330,7 +331,7 @@ function manageConnections(
                     if (!label) return
                     void client.api.credential
                       .update({ credentialID: option.value, label })
-                      .then(() => manageConnections(members, choices, location, dialog, onConnected))
+                      .then(() => manageConnections(members, choices, location, dialog, onConnected, add))
                       .catch(toast.error)
                   }}
                 />
@@ -1652,7 +1653,7 @@ async function externalAnswer(
   }
 }
 
-function syncCatalog(location: LocationRef, data: ReturnType<typeof useData>) {
+export function syncCatalog(location: LocationRef, data: ReturnType<typeof useData>) {
   data.location.integration.invalidate(location)
   data.location.model.invalidate(location)
   data.location.provider.invalidate(location)

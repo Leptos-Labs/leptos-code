@@ -3,7 +3,7 @@
 A fork of OpenCode. `main` is ours, `upstream` is OpenCode as it was released: `git diff upstream main` shows every change.
 
 - Our code goes in `packages/leptos` (server plugins, pure modules) and `packages/tui/src/feature-plugins/leptos` (the screen). Touch other files as little as you can, so a new OpenCode version still merges.
-- The only provider is the user's Leptos server (`packages/leptos/src/provider.ts`). A repository's config must never be able to send the key, or the talk, anywhere else.
+- Models come from the user's Leptos server (`packages/leptos/src/provider.ts`) or from a provider in `packages/leptos/src/own-keys.ts` that they gave a key for. A repository's config must never be able to send a key, or the talk, anywhere else.
 - Nothing contacts OpenCode's own services: no catalog, updater, console, telemetry or web interface. Keep it so when merging.
 - The website that a session is shared with (`/rc`) can turn auto mode off, never on.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs Leptos Code, or updates it to the newest version. No administrator rights needed.
-#   curl -fsSL https://raw.githubusercontent.com/Leptos-Labs/leptos-code/main/install.sh | bash
+#   curl -fsSL https://leptos.nl/install.sh | bash
 # LEPTOS_CODE_BIN   another folder than ~/.local/bin
 # LEPTOS_CODE_FROM  another release, like https://github.com/Leptos-Labs/leptos-code/releases/download/v0.1.0
 set -euo pipefail

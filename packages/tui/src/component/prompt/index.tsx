@@ -357,7 +357,7 @@ export function Prompt(props: PromptProps) {
   function promptModelWarning() {
     toast.show({
       variant: "warning",
-      message: "Sign in to your Leptos first",
+      message: "Pick where your models come from first",
       duration: 3000,
     })
     if (!connected()) {

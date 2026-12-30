@@ -328,7 +328,7 @@ export const remotePlugin = <R>(core: Effect.Effect<Core, never, R>, pace: Pace 
 
       const open: (sessionID: Session.ID, instead: string) => Effect.Effect<Shared, unknown> = Effect.fn("LeptosRemote.open")(function* (sessionID: Session.ID, instead: string) {
         const account = accountNow()
-        if (!account) return { ...OFF, why: "not signed in: /login does that" }
+        if (!account) return { ...OFF, why: "this needs a Leptos: /login signs you in to one" }
         if (shares.has(sessionID) || opening.has(sessionID)) return shares.get(sessionID)?.shown ?? CONNECTING
         opening.add(sessionID)
         return yield* connect(sessionID, instead, account).pipe(Effect.ensuring(Effect.sync(() => opening.delete(sessionID))))

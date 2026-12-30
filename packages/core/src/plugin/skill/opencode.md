@@ -1,8 +1,8 @@
 # Leptos Code
 
 Leptos Code is built on OpenCode V2 and is configured the same way, so its documentation
-applies, except: the models come only from the user's own Leptos server (`/login`,
-`leptos-code login`), so there is no `/connect`, no `providers` setting, no web interface
+applies, except: the models come from the user's own Leptos server or from a provider they
+gave an API key for (`/login`, `leptos-code login`), so there is no `/connect`, no `providers` setting, no web interface
 and no `upgrade`; and the global folders are `~/.config/leptos-code`,
 `~/.local/share/leptos-code` and so on instead of `opencode`.
 

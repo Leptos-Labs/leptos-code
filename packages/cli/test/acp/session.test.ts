@@ -37,7 +37,7 @@ describe("acp session lifecycle over the wire", () => {
       _meta: { steering: { supported: true } },
     })
     expect(plain.authMethods).toEqual([
-      { id: "leptos-login", name: "Sign in to your Leptos", description: "Run `leptos-code login` in the terminal" },
+      { id: "leptos-login", name: "Sign in, or add an API key", description: "Run `leptos-code login` in the terminal" },
     ])
     expect(terminal.authMethods?.[0]?._meta).toEqual({
       "terminal-auth": { command: "leptos-code", args: ["login"], label: "Leptos Code sign-in" },
@@ -45,7 +45,7 @@ describe("acp session lifecycle over the wire", () => {
     expect(standard.authMethods).toEqual([
       {
         id: "leptos-login",
-        name: "Sign in to your Leptos",
+        name: "Sign in, or add an API key",
         description: "Run `leptos-code login` in the terminal",
         type: "terminal",
         args: ["--login"],

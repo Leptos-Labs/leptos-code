@@ -90,7 +90,7 @@ test("sidebar shows onboarding without a connected integration", async () => {
   try {
     const frame = app.captureCharFrame()
     expect(frame).toContain("Getting started")
-    expect(frame).toContain("Your own Leptos server gives")
+    expect(frame).toContain("Use the models of your Leptos")
     expect(frame).toContain("Sign in")
     expect(frame).toContain("/login")
   } finally {

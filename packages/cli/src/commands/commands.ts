@@ -53,7 +53,7 @@ const PermissionParams = {
 }
 
 const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "leptos-code", {
-  description: "Leptos Code: a coding agent in your terminal, with the models of your own Leptos",
+  description: "Leptos Code: a coding agent in your terminal, with the models of your own Leptos or your own API key",
   params: {
     ...ServerParams,
     ...PermissionParams,
@@ -140,15 +140,23 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       ],
     }),
     Spec.make("login", {
-      description: "Sign in to your Leptos server",
+      description: "Sign in to your Leptos, or add your own API key",
       params: {
-        address: Argument.String("address").pipe(
-          Argument.withDescription("Address of the server, like leptos.example.com"),
+        where: Argument.String("where").pipe(
+          Argument.withDescription("Address of your Leptos, like leptos.example.com, or a provider, like anthropic"),
           Argument.optional,
         ),
       },
     }),
-    Spec.make("logout", { description: "Sign out of your Leptos server" }),
+    Spec.make("logout", {
+      description: "Sign out of your Leptos, or remove your own API key",
+      params: {
+        provider: Argument.String("provider").pipe(
+          Argument.withDescription("Whose key to remove, like anthropic. Without it: your Leptos"),
+          Argument.optional,
+        ),
+      },
+    }),
     Spec.make("mcp", {
       description: "Manage MCP (Model Context Protocol) servers",
       commands: [

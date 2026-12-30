@@ -1,12 +1,12 @@
 # Leptos Code
 
-A coding agent in your terminal that uses the models of your own Leptos server.
+A coding agent in your terminal. It uses the models of your own Leptos server, or of a provider that you have an API key for.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Leptos-Labs/leptos-code/main/install.sh | bash
+curl -fsSL https://leptos.nl/install.sh | bash
 ```
 
-Leptos is a self-hosted AI chat app. It isn't public yet, so for now you need an account on somebody's Leptos to use this. It has nothing to do with [the web framework for Rust](https://leptos.dev) of the same name.
+Leptos is a self-hosted AI chat app. It isn't public yet; without an account on somebody's Leptos, use your own API key. It has nothing to do with [the web framework for Rust](https://leptos.dev) of the same name.
 
 Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0 (MIT). It isn't made by the OpenCode team and has no ties to them; for problems with Leptos Code, use the issues of this repository.
 
@@ -14,22 +14,36 @@ Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0
 
 The line above puts one program, `leptos-code`, in `~/.local/bin`, for Linux (glibc) and macOS, on x64 and arm64. Run it again to update. There is no build for Windows; in WSL it is a Linux program like any other.
 
-It checks the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases). The programs are built by [GitHub Actions](.github/workflows/release.yml) from the source of that version.
+That address leads to [install.sh](install.sh) in this repository. The script checks the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases). The programs are built by [GitHub Actions](.github/workflows/release.yml) from the source of that version.
+
+```bash
+leptos-code                            # in the folder of your project; /login asks where your models come from
+```
+
+Or sign in from the shell:
 
 ```bash
 leptos-code login leptos.example.com   # shows a code to type on your Leptos website
-leptos-code                            # in the folder of your project
+leptos-code login anthropic            # asks for your own API key
 ```
 
 If you already signed in with `leptos login`, that is enough: both use `~/.config/leptos/config`.
 
 To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code`, `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
 
+## Your own API key
+
+No Leptos account is needed for this. `/login` takes a key for Anthropic, OpenAI, Google, OpenRouter, Mistral, SpaceXSI (Grok), DeepSeek, Groq, Cerebras, Together AI, Fireworks AI, Moonshot AI, Z.AI, MiniMax, Alibaba, Hugging Face and Ollama Cloud. That provider bills you for what you use, also for the checks of auto mode and the helpers of ultracode.
+
+The key is checked with the provider and kept in `~/.local/share/leptos-code/opencode.db`, which only you can read. It goes to the address of that provider that is built in; no settings can change it. Keys in environment variables, like `ANTHROPIC_API_KEY`, aren't used. `/logout` removes a key. Which models there are is built in, so new ones come with an update.
+
+Everything works with it except `/rc`, which needs the website of a Leptos.
+
 ## What is different from OpenCode
 
-- **Your Leptos is the only provider.** `/login` and `/logout` take the place of `/connect`. The list of models, their reasoning levels and whether they see pictures come from your server.
+- **`/login` and `/logout` take the place of `/connect`**: your Leptos, or your own API key for one of a short list of providers. For a Leptos, the list of models, their reasoning levels and whether they see pictures come from your server.
 - **No web interface**, no pairing, no desktop app.
-- **No contact with OpenCode's services**: no model catalog, updater, console, ads for plans or crash reports.
+- **No contact with OpenCode's services**: no online model catalog, updater, console, ads for plans or crash reports.
 - Its own name, logo, theme, folders (`~/.config/leptos-code`, `~/.local/share/leptos-code`) and port, so it can live next to OpenCode.
 
 ## What was added
@@ -46,7 +60,7 @@ To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code`
 
 ## Settings
 
-Configuration works as in OpenCode, with your own settings in `~/.config/leptos-code/opencode.json`. Providers in it are left out.
+Configuration works as in OpenCode, with your own settings in `~/.config/leptos-code/opencode.json`. Providers in it are left out; `model` picks the model that new sessions start with.
 
 It does use the internet for what you ask it to do (web pages, web search after it has asked you once, MCP servers, plugins), and downloads the highlighter of some languages from GitHub the first time it shows them.
 

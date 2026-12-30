@@ -175,7 +175,7 @@ function DialogConnectedModels(props: {
       actions={[
         {
           command: "model.dialog.provider",
-          title: connected() ? "other server" : "sign in",
+          title: "add models",
           selection: "none",
           onTrigger: props.onConnect,
         },
