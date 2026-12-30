@@ -376,10 +376,10 @@ export const make = Effect.gen(function* () {
     if (isLocal) return localInternalRoots
     if (!home) return []
     return [
-      rules.join(home, ".local/share/opencode"),
-      rules.join(home, ".config/opencode"),
-      rules.join(home, ".cache/opencode"),
-      rules.join(home, ".local/state/opencode"),
+      rules.join(home, ".local/share/leptos-code"),
+      rules.join(home, ".config/leptos-code"),
+      rules.join(home, ".cache/leptos-code"),
+      rules.join(home, ".local/state/leptos-code"),
     ].map(normalizeForCompare)
   }
 

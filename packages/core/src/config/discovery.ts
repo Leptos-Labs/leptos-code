@@ -15,7 +15,7 @@ export const names = ["opencode.json", "opencode.jsonc"]
 /** Eligible sources in priority order, including paths that may appear later. */
 export interface Sources {
   readonly system?: { readonly path: AbsolutePath; readonly present: boolean }
-  /** macOS MDM managed preferences plist (`ai.opencode.managed`), when one is deployed. */
+  /** macOS MDM managed preferences plist (`ai.leptos-code.managed`), when one is deployed. */
   readonly preferences?: AbsolutePath
   /** Read the Windows Group Policy registry key (`HKLM\SOFTWARE\Policies\opencode`). */
   readonly registry?: boolean
@@ -27,25 +27,25 @@ export interface Sources {
   readonly agents: readonly AbsolutePath[]
 }
 
-/** Platform system configuration directory (`/Library/Application Support/opencode`, `/etc/opencode`, `C:\ProgramData\opencode`). */
+/** Platform system configuration directory (`/Library/Application Support/leptos-code`, `/etc/leptos-code`, `C:\ProgramData\leptos-code`). */
 export function systemDirectory(
   platform: NodeJS.Platform = process.platform,
   windowsDirectory = ConfigHost.windowsDirectory,
 ) {
-  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/opencode")
+  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/leptos-code")
   // ProgramData on the drive Windows runs from, never `%ProgramData%`: whoever launches OpenCode sets its environment,
   // and managed policy must not follow it.
   if (platform === "win32")
-    return AbsolutePath.make(path.win32.join(path.win32.parse(windowsDirectory()).root, "ProgramData", "opencode"))
-  return AbsolutePath.make("/etc/opencode")
+    return AbsolutePath.make(path.win32.join(path.win32.parse(windowsDirectory()).root, "ProgramData", "leptos-code"))
+  return AbsolutePath.make("/etc/leptos-code")
 }
 
 /** macOS MDM managed preferences plists, most specific first; the first one present wins. */
 export function preferencePaths(user: string) {
-  const machine = AbsolutePath.make("/Library/Managed Preferences/ai.opencode.managed.plist")
+  const machine = AbsolutePath.make("/Library/Managed Preferences/ai.leptos-code.managed.plist")
   // Anything but one path segment could point the per-user plist outside Managed Preferences.
   if (!user || user === "." || user === ".." || /[/\0]/.test(user)) return [machine]
-  return [AbsolutePath.make(path.posix.join("/Library/Managed Preferences", user, "ai.opencode.managed.plist")), machine]
+  return [AbsolutePath.make(path.posix.join("/Library/Managed Preferences", user, "ai.leptos-code.managed.plist")), machine]
 }
 
 // Keys macOS and MDM profiles inject into managed preferences that are not OpenCode config.

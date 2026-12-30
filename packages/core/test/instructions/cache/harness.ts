@@ -127,14 +127,14 @@ const directory = AbsolutePath.make("/project")
 const projectFile = "/project/AGENTS.md"
 const fixedGlobal = Global.make({
   home: "/home/tear",
-  data: "/home/tear/.local/share/opencode",
-  cache: "/home/tear/.cache/opencode",
-  config: "/home/tear/.config/opencode",
-  state: "/home/tear/.local/state/opencode",
+  data: "/home/tear/.local/share/leptos-code",
+  cache: "/home/tear/.cache/leptos-code",
+  config: "/home/tear/.config/leptos-code",
+  state: "/home/tear/.local/state/leptos-code",
   tmp: "/tmp/opencode-tear",
-  bin: "/home/tear/.cache/opencode/bin",
-  log: "/home/tear/.local/share/opencode/log",
-  repos: "/home/tear/.local/share/opencode/repos",
+  bin: "/home/tear/.cache/leptos-code/bin",
+  log: "/home/tear/.local/share/leptos-code/log",
+  repos: "/home/tear/.local/share/leptos-code/repos",
 })
 
 const reviewer = Agent.ID.make("reviewer")

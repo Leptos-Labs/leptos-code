@@ -340,7 +340,7 @@ describe("BifrostPlugin", () => {
     ),
   )
 
-  it.effect("sends a key Leptos Code knows in x-bf-vk and leaves other bearer tokens alone", () =>
+  it.effect("sends a key OpenCode knows in x-bf-vk and leaves other bearer tokens alone", () =>
     withEnv(unset, () =>
       Effect.gen(function* () {
         const bifrost = yield* gateway
@@ -358,7 +358,7 @@ describe("BifrostPlugin", () => {
     ),
   )
 
-  it.effect("explains Bifrost's refusals in Leptos Code's terms", () =>
+  it.effect("explains Bifrost's refusals in OpenCode's terms", () =>
     withEnv(unset, () =>
       Effect.gen(function* () {
         yield* configure()

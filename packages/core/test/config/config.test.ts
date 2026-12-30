@@ -416,24 +416,24 @@ describe("Config", () => {
   )
 
   test("resolves the system configuration directory per platform", () => {
-    expect(ConfigDiscovery.systemDirectory("darwin")).toBe(AbsolutePath.make("/Library/Application Support/opencode"))
-    expect(ConfigDiscovery.systemDirectory("linux")).toBe(AbsolutePath.make("/etc/opencode"))
+    expect(ConfigDiscovery.systemDirectory("darwin")).toBe(AbsolutePath.make("/Library/Application Support/leptos-code"))
+    expect(ConfigDiscovery.systemDirectory("linux")).toBe(AbsolutePath.make("/etc/leptos-code"))
   })
 
   it.effect("resolves the Windows system directory from the Windows directory, never the environment", () =>
     withEnv({ ProgramData: "D:\\Redirected", ALLUSERSPROFILE: "D:\\Redirected", SystemDrive: "D:" }, () =>
       Effect.sync(() =>
         expect(ConfigDiscovery.systemDirectory("win32", () => "E:\\WINDOWS")).toBe(
-          AbsolutePath.make("E:\\ProgramData\\opencode"),
+          AbsolutePath.make("E:\\ProgramData\\leptos-code"),
         ),
       ),
     ),
   )
 
   test("checks per-user managed preferences only for a name that is one path segment", () => {
-    const machine = AbsolutePath.make("/Library/Managed Preferences/ai.opencode.managed.plist")
+    const machine = AbsolutePath.make("/Library/Managed Preferences/ai.leptos-code.managed.plist")
     expect(ConfigDiscovery.preferencePaths("alex")).toEqual([
-      AbsolutePath.make("/Library/Managed Preferences/alex/ai.opencode.managed.plist"),
+      AbsolutePath.make("/Library/Managed Preferences/alex/ai.leptos-code.managed.plist"),
       machine,
     ])
     for (const user of ["", ".", "..", "../../tmp/evil", "a/b", "a\0b"]) {
@@ -462,8 +462,8 @@ describe("Config", () => {
         ConfigDiscovery.stripPreferenceMetadata(
           JSON.stringify({
             PayloadDisplayName: "Leptos Code",
-            PayloadIdentifier: "ai.opencode.managed",
-            PayloadType: "ai.opencode.managed",
+            PayloadIdentifier: "ai.leptos-code.managed",
+            PayloadType: "ai.leptos-code.managed",
             PayloadUUID: "00000000-0000-0000-0000-000000000000",
             PayloadVersion: 1,
             _manualProfile: true,

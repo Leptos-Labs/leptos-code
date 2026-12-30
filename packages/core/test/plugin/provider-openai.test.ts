@@ -529,7 +529,7 @@ describe("OpenAIPlugin", () => {
         editor.add({
           info: Provider.Info.make({
             id: gateway.providerID,
-            name: "Leptos Code",
+            name: "OpenCode",
             activation: "auto",
             package: "@opencode/ai/providers/openai/responses",
           }),

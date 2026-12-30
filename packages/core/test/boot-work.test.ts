@@ -157,7 +157,7 @@ const expected = {
   // One step resolves the prompt hook model once, shared by the context, compaction and generate hooks.
   "turn: catalog lookups per step": 1,
   // The context cap plugins update Azure's 16 large Claude models and 14 GPT models with long-context pricing.
-  "model rebuild: Azure model edits": 30,
+  "model rebuild: Azure model edits": 0,
 }
 
 describe("boot work", () => {

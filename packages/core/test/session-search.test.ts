@@ -328,7 +328,7 @@ describe("SessionSearch", () => {
     Effect.gen(function* () {
       const { search, addSession, buildIndex } = yield* setup
       // 79 bytes, well past Durable Objects SQLite's 50-byte LIKE pattern limit.
-      const longDir = "/home/dev/.local/share/opencode/worktree/abc123/feature-directory-prefix-search"
+      const longDir = "/home/dev/.local/share/leptos-code/worktree/abc123/feature-directory-prefix-search"
       const posix = [
         { id: "root", directory: "/" },
         { id: "app", directory: "/work/app" },
