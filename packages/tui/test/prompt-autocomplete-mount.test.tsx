@@ -13,7 +13,7 @@ const session = {
   time: { created: 0, updated: 0 },
 }
 
-async function mount() {
+async function mount(onStart?: () => void) {
   const setup = await createAppFixture({
     width: 100,
     height: 30,
@@ -24,6 +24,10 @@ async function mount() {
       if (url.pathname === `/api/session/${session.id}`) return json({ data: session })
       if (url.pathname === `/api/session/${session.id}/message`) return json({ data: [], cursor: {} })
       if (url.pathname === `/api/session/${session.id}/inbox`) return json({ data: [] })
+      if (url.pathname === "/api/rpc/leptos.remote/start") {
+        onStart?.()
+        return json({ output: { state: "connecting", url: "", why: "" } })
+      }
     },
   })
   // Counts mounted text renderables, hidden or not, so the hidden popup's rows show up.
@@ -69,4 +73,23 @@ test("slash autocomplete lists a command once and shows the alias the search nam
 
   setup.mockInput.pressEnter()
   await setup.waitForFrame((frame) => frame.includes("Sessions"))
+})
+
+test("Enter runs a command that was typed in full, and Tab writes it for text after it", async () => {
+  const started = Promise.withResolvers<void>()
+  await using setup = await mount(started.resolve)
+  const isWritten = () => setup.captureCharFrame().includes("/plugin ")
+
+  await setup.mockInput.typeText("/plugin")
+  await setup.waitForFrame((frame) => frame.includes("Skills and commands "))
+  setup.mockInput.pressTab()
+  await setup.waitForVisualIdle({ quietFrames: 3 })
+  expect(isWritten()).toBe(true)
+  for (let at = 0; at < "/plugin ".length; at++) setup.mockInput.pressBackspace()
+
+  await setup.mockInput.typeText("/rc")
+  await setup.waitForFrame((frame) => frame.includes("Follow and steer"))
+  setup.mockInput.pressEnter()
+  await started.promise
+  await setup.waitForFrame((frame) => !frame.includes("/rc"))
 })

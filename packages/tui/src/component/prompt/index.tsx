@@ -2232,6 +2232,7 @@ export function Prompt(props: PromptProps) {
       <Autocomplete
         sessionID={props.sessionID}
         argumentAutocomplete={(command) => (command.id === "session.cd" ? "directory" : undefined)}
+        onTyped={() => void submit()}
         directoryOptions={(query): AutocompleteOption[] => {
           if (query !== "") return []
           const projectID =

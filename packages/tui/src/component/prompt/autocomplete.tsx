@@ -66,6 +66,8 @@ export type AutocompleteOption = {
   description?: string
   isDirectory?: boolean
   onSelect?: () => void
+  /** What choosing it does is only write its name, for text after it. */
+  takesText?: boolean
   path?: string
   absolute?: string
   destructive?: { id: string; confirm: string; run: () => void }
@@ -94,6 +96,8 @@ export function Autocomplete(props: {
   sessionID?: string
   argumentAutocomplete?: (command: KeymapCommand) => "directory" | undefined
   directoryOptions?: (query: string) => AutocompleteOption[]
+  /** Runs what is in the prompt: a command that was typed in full. */
+  onTyped?: () => void
   setPrompt: (input: (prompt: PromptInfo) => void) => void
   setExtmark: (part: PromptPartRef, extmarkId: number) => void
   anchor: () => BoxRenderable
@@ -623,6 +627,7 @@ export function Autocomplete(props: {
           display: `/${slash.name}`,
           aliases: slash.aliases,
           description: command.description ?? command.title,
+          takesText: slash.arguments === true && !props.argumentAutocomplete?.(command),
           onSelect: slash.arguments === true ? () => insertSlash(slash.name) : () => command.run(),
         },
       ]
@@ -635,6 +640,7 @@ export function Autocomplete(props: {
         display: "/" + serverCommand.name,
         description: serverCommand.description,
         queueable: true,
+        takesText: true,
         onSelect: () => insertSlash(serverCommand.name),
       })
     }
@@ -772,6 +778,20 @@ export function Autocomplete(props: {
     setStore("selected", selected)
   }
 
+  /** (Leptos) Enter on a name that was typed in full runs it. Tab still writes it, for text after it. */
+  function isTypedInFull() {
+    const selected = options()[store.selected]
+    if (store.visible !== "command" || !selected?.takesText) return false
+    const names = [selected.display.trimEnd(), ...(selected.aliases ?? []).map((alias) => `/${alias}`)]
+    const text = props.input().plainText
+    if (!names.includes(text)) return false
+    props.setPrompt((draft) => {
+      draft.text = text
+    })
+    hide()
+    return true
+  }
+
   function select() {
     const selected = options()[store.selected]
     if (!selected) return
@@ -867,6 +887,7 @@ export function Autocomplete(props: {
         title: "Select autocomplete item",
         group: "Autocomplete",
         run() {
+          if (isTypedInFull()) return props.onTyped?.()
           select()
         },
       },
