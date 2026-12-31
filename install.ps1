@@ -1,0 +1,66 @@
+# Installs Leptos Code on Windows, or updates it to the newest version. No administrator rights needed.
+# LEPTOS_CODE_BIN   another folder than .local\bin in your user folder
+# LEPTOS_CODE_FROM  another release, like https://github.com/Leptos-Labs/leptos-code/releases/download/v0.1.0
+# (a block, so that a download of this script that was cut off runs nothing; only .NET and what Windows PowerShell 5.1 has)
+& {
+  $ErrorActionPreference = 'Stop'
+  function Stop-Install($why) { throw "leptos-code: $why" }
+
+  $from = if ($env:LEPTOS_CODE_FROM) { $env:LEPTOS_CODE_FROM.TrimEnd('/') } else { 'https://github.com/Leptos-Labs/leptos-code/releases/latest/download' }
+  $bin = if ($env:LEPTOS_CODE_BIN) { [IO.Path]::GetFullPath($env:LEPTOS_CODE_BIN) } else { [IO.Path]::Combine($env:USERPROFILE, '.local', 'bin') }
+  # (the registry: a program for x64 is told AMD64 on an arm64 computer too)
+  $processor = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
+  if ($processor -ne 'AMD64') { Stop-Install "there is no build for Windows on a processor of the kind $processor, only for x64" }
+
+  $name = 'leptos-code-windows-x64.zip'
+  $program = [IO.Path]::Combine($bin, 'leptos-code.exe')
+  $temp = [IO.Path]::Combine($bin, '.leptos-code.' + [Guid]::NewGuid().ToString('N'))
+  $protocols = [Net.ServicePointManager]::SecurityProtocol
+  [IO.Directory]::CreateDirectory($temp) | Out-Null
+  try {
+    # (what an older Windows doesn't offer by itself, and GitHub asks for)
+    [Net.ServicePointManager]::SecurityProtocol = $protocols -bor [Net.SecurityProtocolType]::Tls12
+    foreach ($file in $name, 'SHA256SUMS') {
+      Write-Host "Downloading $file"
+      try { (New-Object Net.WebClient).DownloadFile("$from/$file", [IO.Path]::Combine($temp, $file)) }
+      catch { Stop-Install "couldn't download $from/$file" }
+    }
+    $zip = [IO.Path]::Combine($temp, $name)
+    $line = [IO.File]::ReadAllLines([IO.Path]::Combine($temp, 'SHA256SUMS')) | Where-Object { $_ -match "^[0-9a-f]{64} [ *]$([Regex]::Escape($name))$" } | Select-Object -First 1
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($zip)
+    try { $got = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() } finally { $stream.Dispose() }
+    if (-not $line -or $line.Substring(0, 64) -cne $got) { Stop-Install 'the download is damaged (its checksum is wrong), so nothing was installed' }
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $new = [IO.Path]::Combine($temp, 'leptos-code.exe')
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+    try { [IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry('leptos-code.exe'), $new) } finally { $archive.Dispose() }
+    $version = $null
+    try { $version = & $new --version } catch {}
+    if (-not $version -or $LASTEXITCODE -ne 0) { Stop-Install "it doesn't run on this computer, so nothing was installed" }
+
+    # Windows doesn't replace a program that runs, but it can get another name: the next install removes that one.
+    foreach ($old in [IO.Directory]::GetFiles($bin, '.leptos-code-old-*.exe')) { try { [IO.File]::Delete($old) } catch {} }
+    $old = [IO.Path]::Combine($bin, '.leptos-code-old-' + [Guid]::NewGuid().ToString('N') + '.exe')
+    $isUpdate = [IO.File]::Exists($program)
+    if ($isUpdate) { [IO.File]::Move($program, $old) }
+    try { [IO.File]::Move($new, $program) }
+    catch {
+      if ($isUpdate) { [IO.File]::Move($old, $program) }
+      throw
+    }
+    if ($isUpdate) { try { [IO.File]::Delete($old) } catch {} }
+  } finally {
+    [Net.ServicePointManager]::SecurityProtocol = $protocols
+    try { [IO.Directory]::Delete($temp, $true) } catch {}
+  }
+
+  Write-Host "Installed $version in $bin"
+  if (($env:Path -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $bin.TrimEnd('\')) {
+    Write-Host "`n$bin is not in your Path yet. Search in the Start menu for 'Edit environment variables for your account',"
+    Write-Host "open Path there, add that folder, and open a new window."
+  }
+  Write-Host "`nStart it in the folder of a project with: leptos-code"
+  Write-Host 'The first time, /login asks where your models come from: a Leptos, or your own API key.'
+}

@@ -1,7 +1,7 @@
 name: release
 
 # A tag like v0.1.0 (the version in packages/leptos/package.json) builds the programs and makes the release that
-# install.sh downloads. Started by hand it only builds and tries them.
+# install.sh and install.ps1 download. Started by hand it only builds and tries them.
 on:
   push:
     tags: ["v*"]
@@ -21,8 +21,12 @@ jobs:
           - { target: linux-arm64, runner: ubuntu-24.04-arm }
           - { target: darwin-arm64, runner: macos-latest }
           - { target: darwin-x64, runner: macos-15-intel }
+          - { target: windows-x64, runner: windows-latest }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     env:
       TARGET: ${{ matrix.target }}
     steps:
@@ -38,6 +42,7 @@ jobs:
         working-directory: packages/leptos
       - run: bun run --cwd packages/cli build --single --skip-install ${{ matrix.flags }}
       - name: Pack, then install it the way a user does
+        if: runner.os != 'Windows'
         run: |
           mkdir out
           tar -czf "out/leptos-code-$TARGET.tar.gz" -C "packages/cli/dist/cli-$TARGET/bin" leptos-code
@@ -52,10 +57,31 @@ jobs:
           cd .. && bin/leptos-code --version
           HOME=$(mktemp -d) bin/leptos-code run hello 2>&1 | tee run.txt || true
           grep -q 'leptos-code login' run.txt
+      - name: Pack for Windows
+        if: runner.os == 'Windows'
+        run: |
+          mkdir out
+          (cd "packages/cli/dist/cli-$TARGET/bin" && 7z a -bso0 "../../../../../out/leptos-code-$TARGET.zip" leptos-code.exe)
+          cd out && sha256sum -- *.zip | tee SHA256SUMS
+      - name: Install it in Windows PowerShell, as a user without administrator rights
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./packages/leptos/script/try-install.ps1 -Out "$PWD\out"
+      - name: Install it here too
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:LEPTOS_CODE_FROM = ([Uri]"$PWD\out").AbsoluteUri
+          $env:LEPTOS_CODE_BIN = "$PWD\bin"
+          Get-Content -Raw install.ps1 | Invoke-Expression
+      - name: What the installed program asks about, and what it leaves alone
+        run: bun packages/leptos/script/try-installed.ts bin/leptos-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.target }}
-          path: out/*.tar.gz
+          path: |
+            out/*.tar.gz
+            out/*.zip
           compression-level: 0
           if-no-files-found: error
 
@@ -78,6 +104,6 @@ jobs:
           merge-multiple: true
       - run: |
           [[ $TAG == "v$(jq -r .version packages/leptos/package.json)" ]]
-          cd out && sha256sum -- *.tar.gz | tee SHA256SUMS
+          cd out && sha256sum -- *.tar.gz *.zip | tee SHA256SUMS
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Leptos Code $TAG" \
             --notes "Install or update: \`curl -fsSL https://leptos.nl/install.sh | bash\`" -- *
