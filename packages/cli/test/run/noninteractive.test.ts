@@ -260,6 +260,7 @@ async function run(input: {
   turn: (inboxID: string) => V2Event[]
   pendingForms?: FormInfo[]
   leftOut?: { folder: string; settings: string[] }[]
+  leptosStatus?: () => Promise<{ signedIn: boolean; problem: string; models: number }>
   auto?: boolean
   standalone?: boolean
   format?: "default" | "json"
@@ -297,7 +298,12 @@ async function run(input: {
     }
   })()
   spyOn(sdk.event, "subscribe").mockImplementation((() => stream) as typeof sdk.event.subscribe)
-  spyOn(sdk, "rpc").mockImplementation((() => ({ set: setMode, leftOut: async () => ({ folders: input.leftOut ?? [] }) })) as never)
+  const status = input.leptosStatus ?? (async () => ({ signedIn: true, problem: "", models: 1 }))
+  spyOn(sdk, "rpc").mockImplementation((() => ({
+    set: setMode,
+    leftOut: async () => ({ folders: input.leftOut ?? [] }),
+    status,
+  })) as never)
   spyOn(sdk.permission, "list").mockImplementation(() => ok([]) as never)
   spyOn(sdk.permission, "reply").mockImplementation(() => ok(undefined) as never)
   spyOn(sdk.session.form, "list").mockImplementation(
@@ -1105,6 +1111,23 @@ describe("runNonInteractivePrompt", () => {
     } finally {
       shown.mockRestore()
     }
+  })
+
+  test("sends the prompt once the plugins are loaded and the Leptos has listed its models", async () => {
+    const answers = [
+      () => Promise.reject({ type: "rpc.unavailable", message: "not yet" }),
+      () => Promise.resolve({ signedIn: true, problem: "", models: 0 }),
+      () => Promise.resolve({ signedIn: true, problem: "", models: 2 }),
+    ]
+    const left: number[] = []
+    await run({
+      leptosStatus: () => answers.shift()!(),
+      turn: (id) => {
+        left.push(answers.length)
+        return [prompted(id), settled()]
+      },
+    })
+    expect(left).toEqual([0])
   })
 
   test("--auto is for the server to decide: what it still asks about is rejected", async () => {
