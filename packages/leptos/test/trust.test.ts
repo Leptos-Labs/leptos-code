@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Trust } from "../src/trust.js"
-import { othersWho } from "./who-may-read.js"
+import { whoElseCanOpen } from "./who-may-read.js"
 
 const made: string[] = []
 afterEach(() => made.splice(0).forEach((folder) => rmSync(folder, { recursive: true, force: true })))
@@ -28,7 +28,7 @@ test("a folder with settings isn't trusted until the user says so", () => {
   Trust.add(data, [repo])
   expect(Trust.has(data, repo, home)).toBe(true)
   expect(Trust.leftOut(data, join(repo, "sub"), home)).toEqual([])
-  expect(othersWho(join(data, "trusted.json"))).toBe("")
+  expect(whoElseCanOpen(join(data, "trusted.json"))).toEqual([])
 })
 
 test("trust is for exactly that folder, not for what is cloned into it", () => {

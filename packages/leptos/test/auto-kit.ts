@@ -1,4 +1,3 @@
-// Auto mode with a server that isn't real: `asks` gives what would be decided about one request.
 import { beforeEach } from "bun:test"
 import type { Context } from "@opencode/plugin/effect/plugin"
 import type { PermissionEvaluation } from "@opencode/plugin/effect/permission"

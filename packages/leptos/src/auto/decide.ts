@@ -70,8 +70,7 @@ const namesSecret = (rule: Permission.Rule, root: string) =>
   )
 
 const OPENS = new Set([...LOOKS, ...EDITS, "shell"])
-/** Why a tool may not even look at the path it was given: some paths of Windows do harm by being looked at. */
-export function unopened(tool: string, input: unknown, root: string): string | undefined {
+export function whyNotOpen(tool: string, input: unknown, root: string): string | undefined {
   if (!isWindows || !OPENS.has(tool)) return
   const { path, workdir } = Object(input) as { path?: unknown; workdir?: unknown }
   try {
@@ -105,13 +104,11 @@ export function secretIn(command: string, root: string) {
   const readings = isWindows ? [command, command.replaceAll("\\", "/").replace(/(\$\{?)env:/gi, "$1")] : [command]
   return readings.map((one) => dangerIn(one, root).why).find((why) => TELLS_SECRET.test(why)) ?? ""
 }
-/** What only Windows has, for a command in PowerShell or Git Bash: the rules are for bash. */
-function everyTimeOnWindows(command: string) {
+function whyAskOnWindows(command: string) {
   if (/(?:^|[^:\w\\/]|::)(?:\\\\|\/\/)[^\\/\s]/.test(command)) return ELSEWHERE
   if (/(?<!\$\{?)\benv:|\bGetEnvironmentVariable/i.test(command)) return ENVIRONMENT
 }
-// Words that every shell of Windows reads in the same way.
-const isPlain = (command: string) => /^[\w\s./:=@+-]*$/.test(command) && !/(?:^|\s)@/.test(command)
+const isSameInEveryShell = (command: string) => /^[\w\s./:=@+-]*$/.test(command) && !/(?:^|\s)@/.test(command)
 // (upstream saves "git log *" for `git log > file` too)
 const writesFile = (command: string) =>
   />/.test(
@@ -140,7 +137,7 @@ export function always(asked: Asked, root: string, isPlan: boolean): Verdict | u
   if (asked.action === "shell") {
     const command = commandOf(asked)
     if (Root.becomesRoot(command)) return ask(AS_ROOT, true)
-    const why = isWindows && everyTimeOnWindows(command)
+    const why = isWindows && whyAskOnWindows(command)
     if (why) return ask(why, true)
     const secret = secretIn(fromRoot(asked, root), root)
     if (secret) return ask(`it ${secret}`.replace(/^it (?=["“'])/, ""), true)
@@ -162,7 +159,7 @@ export function always(asked: Asked, root: string, isPlan: boolean): Verdict | u
 /** Whether an earlier "Allow always" goes for this: it was for commands, and for the plain files of the project. */
 function isCovered(asked: Asked, root: string) {
   if (!asked.saved) return false
-  if (asked.action === "shell") return !writesFile(commandOf(asked)) && (!isWindows || isPlain(commandOf(asked)))
+  if (asked.action === "shell") return !writesFile(commandOf(asked)) && (!isWindows || isSameInEveryShell(commandOf(asked)))
   return (
     asked.action !== "edit" ||
     pathsOf(asked, root)

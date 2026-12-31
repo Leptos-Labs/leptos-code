@@ -10,7 +10,7 @@ const work = realpathSync(mkdtempSync(join(tmpdir(), "leptos-code-root-")))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 const TAG = `leptos-code-root-test-${process.pid}`
 
-// (what setsid --wait does, for a Mac, which has none: there Leptos Code itself turns sudo down)
+// (what setsid --wait does, for a Mac, which has none)
 const SETSID = `[ "$1" = --wait ] && shift
 exec perl -MPOSIX -e '$pid = fork; if (!$pid) { setsid; exec @ARGV; exit 127 } $SIG{TERM} = "IGNORE"; waitpid $pid, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' "$@"`
 let made = 0
@@ -62,7 +62,6 @@ test.each([
   "man sudo",
 ])("%p doesn't", (command) => expect(Root.becomesRoot(command)).toBeUndefined())
 
-// (Windows has no pkexec and no processes in groups: there it is always turned down, see on-windows.ts)
 describe.if(process.platform !== "win32")("asking in a window", () => {
   test.each(["sudo apt install x", "sudo sh -c 'a && b > c'", 'sudo echo "a; b"'])("%p asks in the window", (command) => {
     expect(Root.refusal(command, pathWith())).toBeUndefined()

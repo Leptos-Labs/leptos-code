@@ -1,4 +1,3 @@
-// What Windows has and other systems don't: other names for the same file, other shells, and folders on other computers.
 import { beforeEach, describe, expect, test } from "bun:test"
 import { Effect, Exit } from "effect"
 import { spawnSync } from "node:child_process"

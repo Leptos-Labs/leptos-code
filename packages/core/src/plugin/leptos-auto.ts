@@ -20,7 +20,7 @@ export const Plugin = define({
     const sessions = yield* Session.Service
     const ripgrep = yield* RipgrepBinary.Service
     yield* ripgrep.installed.pipe(
-      Effect.map((file) => Auto.bringRg(file)),
+      Effect.map((file) => Auto.setRgOfCommands(file)),
       Effect.forkScoped,
     )
     const said = Effect.fn("LeptosAuto.said")(function* (sessionID: Session.ID) {

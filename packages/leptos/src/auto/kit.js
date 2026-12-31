@@ -1,6 +1,5 @@
 /* The few helpers that the rules of the Leptos CLI take from the rest of it (cli/answer.js, files.js, code-search.js,
-   server/harness.js). The rules themselves are its files, changed as little as can be: fix them there first. What differs is code-paths.js, and
-   that commands here can have an rg that the computer doesn't. */
+   server/harness.js). The rules themselves are its files, changed as little as can be: fix them there first. */
 import { existsSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
@@ -26,7 +25,7 @@ export const plain = (text) => clean(text).replace(HIDDEN, escaped);
 
 export const isWindows = process.platform === "win32";
 const HOME = isWindows ? /^~(?=[\\/]|$)/ : /^~(?=\/|$)/;
-// A path as it was typed → one for the disk. On Windows OpenCode's tools take /c/Users for C:\Users, as Git Bash does,
+// On Windows OpenCode's tools take /c/Users for C:\Users, as Git Bash does,
 // and Windows itself doesn't see the dots and spaces at the end of a name: ".env." is .env.
 export function asTyped(path) {
   if (!isWindows) return path.replace(HOME, () => homedir());
@@ -54,10 +53,9 @@ const xdg = (name, folder) => join(process.env[name] || join(homedir(), folder),
 export const ownFolders = () => [xdg("XDG_CONFIG_HOME", ".config"), xdg("XDG_STATE_HOME", ".local/state"), xdg("XDG_DATA_HOME", ".local/share")];
 export const printedFolders = () => ["shell", "tool-output"].map((name) => join(xdg("XDG_DATA_HOME", ".local/share"), name));
 
-// OpenCode gives every command an rg of its own when the computer has none: then the rules have to ask that one.
-let broughtRg;
-export const bringRg = (file) => { broughtRg = file; };
+let rgOfCommands;
+export const setRgOfCommands = (file) => { rgOfCommands = file; };
 // In full: Windows looks in the folder a program starts in first, also when that is a project with an rg.exe in it.
 export const programFile = (name) => (process.env.PATH ?? "").split(delimiter).filter(isAbsolute)
   .map((folder) => join(folder, isWindows ? `${name}.exe` : name)).find((file) => existsSync(file))
-  ?? (name === "rg" ? broughtRg : undefined);
+  ?? (name === "rg" ? rgOfCommands : undefined);

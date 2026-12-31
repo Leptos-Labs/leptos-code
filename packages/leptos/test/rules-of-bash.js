@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bringRg } from "../src/auto/kit.js";
+import { setRgOfCommands } from "../src/auto/kit.js";
 import { check, createCodeTools, has, home, project, put, same, shippedRg, work } from "./rules-kit.js";
 import { checkMessages, createAuto, rulesFor } from "../src/auto/auto.js";
 
@@ -106,10 +106,10 @@ for (const [scripts, command] of [
   {
     const { PATH } = process.env;
     process.env.PATH = one.root;
-    bringRg(undefined);
+    setRgOfCommands(undefined);
     const got = [runIn(one, "rg x"), runIn(one, "rg x tls"), runIn(two, "rg x"), runIn(project({ "a.txt": "a\n" }), "rg x")].map(kind);
     process.env.PATH = PATH;
-    bringRg(shippedRg);
+    setRgOfCommands(shippedRg);
     same("without an rg to ask: every file counts as one it shows", got, ["ask", "ask", "ask", "go"]);
   }
   for (const name of ["HEAD", "objects/x", "refs/x", "config"]) put(one.at(`docs/${name}`), "x\n");

@@ -1,11 +1,9 @@
-# Tries install.ps1 as a user without administrator rights, whose folder has a space and a letter like e with dots in it.
-#   try-install.ps1 -Out <folder with the zip and SHA256SUMS>      makes that user, and runs itself as that user
-param([string]$Out, [string]$As, [string]$Log)
+param([string]$Out, [switch]$AsStandardUser, [string]$Log)
 $ErrorActionPreference = 'Stop'
 $installer = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, '..', '..', '..', 'install.ps1'))
 $name = 'leptos-code-windows-x64.zip'
 
-if (-not $As) {
+if (-not $AsStandardUser) {
   $user = "Zo$([char]0xEB) de Vries"
   $password = ConvertTo-SecureString ([Guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force
   New-LocalUser -Name $user -Password $password | Out-Null
@@ -18,7 +16,7 @@ if (-not $As) {
   $log = "$shared\log.txt"
   icacls $shared /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q | Out-Null
   $credential = New-Object Management.Automation.PSCredential ("$env:COMPUTERNAME\$user", $password)
-  $run = Start-Process powershell.exe -Credential $credential -LoadUserProfile -WorkingDirectory $shared -PassThru -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$shared\packages\leptos\script\try-install.ps1", '-As', 'user', '-Out', "$shared\out", '-Log', $log
+  $run = Start-Process powershell.exe -Credential $credential -LoadUserProfile -WorkingDirectory $shared -PassThru -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$shared\packages\leptos\script\try-install.ps1", '-AsStandardUser', '-Out', "$shared\out", '-Log', $log
   if (Test-Path $log) { Get-Content $log -Encoding UTF8 }
   if ($run.ExitCode -ne 0 -or -not (Test-Path $log) -or -not (Select-String -Quiet -LiteralPath $log -Pattern '^all passed')) { throw "failed: $($run.ExitCode)" }
   exit 0
@@ -28,7 +26,6 @@ $script:failed = 0
 function Say($text) { [IO.File]::AppendAllText($Log, "$text`r`n") }
 function Check($what, $isRight, $info) { if (-not $isRight) { $script:failed++ }; Say "$(if ($isRight) { 'PASS' } else { 'FAIL' }) $what$(if (-not $isRight) { ": $info" })" }
 $home1 = [Environment]::GetFolderPath('UserProfile')
-# The way a user does it: the text of the script, run by Windows PowerShell 5.1
 function Install($from, $bin) {
   $env:LEPTOS_CODE_FROM = ([Uri]$from).AbsoluteUri
   $env:LEPTOS_CODE_BIN = $bin
@@ -86,7 +83,6 @@ try {
     $got = Install $one $null
     Check "$(Split-Path -Leaf $one), as an update: the one that was there stays" ($got.code -ne 0 -and (Get-FileHash -LiteralPath $program).Hash -eq $hash -and (Inside $bin) -eq 'leptos-code.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
   }
-  # What a virus scanner does: the new program is open for some seconds, and can't be moved meanwhile.
   $scanner = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(@"
 for (`$until = (Get-Date).AddSeconds(60); (Get-Date) -lt `$until; Start-Sleep -Milliseconds 5) {
   foreach (`$folder in [IO.Directory]::GetDirectories('$bin', '.leptos-code.*')) {

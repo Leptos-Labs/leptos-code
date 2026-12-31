@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SignIn } from "../src/signin"
-import { othersWho } from "./who-may-read.js"
+import { whoElseCanOpen } from "./who-may-read.js"
 
 let dir = ""
 let env: NodeJS.ProcessEnv = {}
@@ -33,7 +33,7 @@ test("saves a sign-in for this user alone and reads it back", () => {
   expect(SignIn.account(env)).toBeUndefined()
   SignIn.save({ url: "https://leptos.example", key: "sk-1" }, env)
   expect(SignIn.account(env)).toEqual({ url: "https://leptos.example", key: "sk-1" })
-  expect([othersWho(env.LEPTOS_CONFIG!), othersWho(join(dir, "sub"))]).toEqual(["", ""])
+  expect([whoElseCanOpen(env.LEPTOS_CONFIG!), whoElseCanOpen(join(dir, "sub"))]).toEqual([[], []])
 })
 
 test("keeps the other settings of the launcher, and closes a file that others could read", () => {
@@ -42,10 +42,10 @@ test("keeps the other settings of the launcher, and closes a file that others co
   // (S-1-1-0 is everyone, whatever Windows calls that in the language it has)
   if (process.platform === "win32") execFileSync("icacls", [env.LEPTOS_CONFIG!, "/grant", "*S-1-1-0:R"])
   else chmodSync(env.LEPTOS_CONFIG!, 0o644)
-  expect(othersWho(env.LEPTOS_CONFIG!)).not.toBe("")
+  expect(whoElseCanOpen(env.LEPTOS_CONFIG!)).not.toEqual([])
   SignIn.save({ url: "https://new.example", key: "sk-new" }, env)
   expect(readFileSync(env.LEPTOS_CONFIG!, "utf8")).toBe("url=https://new.example\nkey=sk-new\nmodel=qwen\n")
-  expect(othersWho(env.LEPTOS_CONFIG!)).toBe("")
+  expect(whoElseCanOpen(env.LEPTOS_CONFIG!)).toEqual([])
 })
 
 test("signing out forgets the key and remembers the address", () => {

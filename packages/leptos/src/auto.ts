@@ -10,12 +10,13 @@ import { staysOld } from "./auto/auto-places.js"
 import { isPrinted, locate } from "./auto/code-paths.js"
 import { Decide } from "./auto/decide.js"
 import { Root } from "./auto/root.js"
-import { bringRg } from "./auto/kit.js"
+import { setRgOfCommands } from "./auto/kit.js"
+import { CurrentFolder } from "./current-folder.js"
 import { Mode } from "./mode.js"
 import { Secrets } from "./secrets.js"
 import { Ultra } from "./ultra.js"
 
-export { bringRg }
+export { setRgOfCommands }
 
 const CHECK_MODEL = "check-model"
 const MOST_KEPT = 300
@@ -154,7 +155,7 @@ export const plugin = Effect.fn("Leptos.auto")(function* (ctx: Context, { said, 
     const command = (event.input as { command?: unknown } | undefined)?.command
     const refusal =
       (event.tool === "shell" && typeof command === "string" ? Root.refusal(command) : undefined) ??
-      Decide.unopened(event.tool, event.input, root)
+      Decide.whyNotOpen(event.tool, event.input, root)
     return refusal ? Effect.fail(new Tool.Error({ message: refusal })) : Effect.void
   })
 
@@ -163,9 +164,7 @@ export const plugin = Effect.fn("Leptos.auto")(function* (ctx: Context, { said, 
       Secrets.learn(event.env)
       delete event.env.LEPTOS_KEY
       delete event.env.LEPTOS_URL
-      // (Leptos Code set it for itself, in cli/src/index.ts: the scripts of a project may count on the usual way)
-      if (event.env.LEPTOS_HID_CURRENT_FOLDER) delete event.env.NoDefaultCurrentDirectoryInExePath
-      delete event.env.LEPTOS_HID_CURRENT_FOLDER
+      CurrentFolder.putBackInSearch(event.env)
     }),
   )
 

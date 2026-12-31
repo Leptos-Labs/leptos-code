@@ -290,7 +290,6 @@ const isInRepository = (folder) => existsSync(join(folder, ".git/objects")) || (
 // What git or rg would show, by asking it for the names alone → the same
 function secretNamed(program, args, folder, line) {
   const file = programFile(program);
-  // (without git its command can't start either)
   if (!file) return "";
   const { stdout, error, status } = spawnSync(file, args, { cwd: folder, encoding: "utf8", timeout: NAMING_MS, maxBuffer: 32 << 20, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
   // (ENOENT: the folder isn't there, so the command can't start in it either)

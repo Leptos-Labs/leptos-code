@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { CurrentFolder } from "@leptos/code/current-folder"
 import { ensurePluginRuntime } from "@opencode/plugin/runtime"
 import { NodeRuntime, NodeServices } from "@effect/platform-node"
 import { Cause, Effect } from "effect"
@@ -34,10 +35,7 @@ process.env.no_proxy = noProxy
 // The pane's OSC 7577 program resume token must not reach any child: the service, shells or session environments.
 delete process.env.OSC7577_TOKEN
 
-// Windows looks for a program in the folder it is in first, also when that is a project with a git.exe of its own.
-// Commands get their environment without this: see `Auto`.
-if (process.platform === "win32" && !process.env.NoDefaultCurrentDirectoryInExePath)
-  Object.assign(process.env, { NoDefaultCurrentDirectoryInExePath: "1", LEPTOS_HID_CURRENT_FOLDER: "1" })
+CurrentFolder.leaveOutOfSearch(process.env)
 
 ensurePluginRuntime()
 

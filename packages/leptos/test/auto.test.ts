@@ -7,10 +7,8 @@ import { allow, asks, auto, file, root, says, shell, start, world } from "./auto
 import { home } from "./rules-kit.js"
 
 const isWindows = process.platform === "win32"
-// What the rules for bash allow. On Windows a command is never judged by them: on-windows.ts has the rest.
-const BY_RULES = isWindows ? "ask" : "allow"
-/** Something that the check decides about. */
-const step = (more: Parameters<typeof asks>[1] = {}) =>
+const ALLOWED_BY_BASH_RULES = isWindows ? "ask" : "allow"
+const leftToCheck = (more: Parameters<typeof asks>[1] = {}) =>
   isWindows ? asks("files_change", { metadata: { input: { path: "node.js" } }, ...more }) : shell("node node.js", more)
 
 describe("build", () => {
@@ -69,7 +67,7 @@ describe("build", () => {
     expect((await file("edit", "a.txt", { saved: true })).effect).toBe("allow")
     expect((await shell("npm test", { saved: true })).effect).toBe("allow")
     expect((await shell("git log > x", { saved: true })).effect).toBe("ask")
-    expect((await shell("npm test 2>&1 >/dev/null", { saved: true })).effect).toBe(BY_RULES)
+    expect((await shell("npm test 2>&1 >/dev/null", { saved: true })).effect).toBe(ALLOWED_BY_BASH_RULES)
     for (const path of [".git/config", ".opencode/plugin/x.ts", "opencode.json"])
       expect([path, (await file("edit", path, { saved: true })).once]).toEqual([path, true])
   })
@@ -161,8 +159,8 @@ describe("auto", () => {
   beforeEach(() => auto())
 
   test("the rules decide what is sure, without a model", async () => {
-    expect((await shell("ls")).effect).toBe(BY_RULES)
-    expect((await shell("npm test")).effect).toBe(BY_RULES)
+    expect((await shell("ls")).effect).toBe(ALLOWED_BY_BASH_RULES)
+    expect((await shell("npm test")).effect).toBe(ALLOWED_BY_BASH_RULES)
     expect((await file("edit", "a.txt")).effect).toBe("allow")
     const push = await shell("git push")
     expect([push.effect, push.message]).toEqual(["ask", expect.stringMatching(/^auto mode asks: ./)])
@@ -170,7 +168,7 @@ describe("auto", () => {
     expect(world.prompts).toEqual([])
   })
   test("the check decides the rest", async () => {
-    expect((await step()).effect).toBe("allow")
+    expect((await leftToCheck()).effect).toBe("allow")
     expect(world.prompts).toHaveLength(1)
     expect(world.prompts[0]!.model).toEqual({ id: "own", providerID: "leptos", variant: "none" } as never)
     expect(world.prompts[0]!.prompt).toContain('"user_said":["run node.js for me"]')
@@ -179,33 +177,33 @@ describe("auto", () => {
   })
   test("a no of the check is a question", async () => {
     world.answer = () => Effect.succeed({ text: "ASK: it is EVIL" })
-    const event = await step()
+    const event = await leftToCheck()
     expect([event.effect, event.message]).toEqual(["ask", "auto mode asks: its check says “it is EVIL”"])
   })
   test("no answer, an unclear one or an error is a question", async () => {
     for (const answer of [() => Effect.succeed({ text: "sure" }), () => Effect.fail(new Error("away"))]) {
       world.answer = answer
-      expect((await step()).effect).toBe("ask")
+      expect((await leftToCheck()).effect).toBe("ask")
     }
     await start(50)
     await auto()
     world.answer = () => Effect.never
-    const late = await step()
+    const late = await leftToCheck()
     expect([late.effect, late.message]).toEqual(["ask", "auto mode asks: the safety check took too long"])
   })
   test("turned off while the check thinks", async () => {
     world.answer = () => Effect.sync(() => (Mode.turnOff("top"), { text: "ALLOW" }))
-    expect((await step()).effect).toBe("ask")
+    expect((await leftToCheck()).effect).toBe("ask")
   })
   test("another model can do the check", async () => {
     await Effect.runPromise(world.rpc.setCheck!({ model: { providerID: "leptos", id: "small" } } as never))
-    await step()
+    await leftToCheck()
     expect(world.prompts[0]!.model?.id).toBe("small")
   })
   test("the user's own rules: a named one that asks keeps asking", async () => {
     expect((await shell("npm test", { own: [says("ask", "shell", "npm *")], effect: "ask" })).effect).toBe("ask")
-    expect((await shell("npm test", { own: [says("ask", "shell")], effect: "ask" })).effect).toBe(BY_RULES)
-    expect((await shell("git push", { own: [allow("shell", "git push*")] })).effect).toBe(BY_RULES)
+    expect((await shell("npm test", { own: [says("ask", "shell")], effect: "ask" })).effect).toBe(ALLOWED_BY_BASH_RULES)
+    expect((await shell("git push", { own: [allow("shell", "git push*")] })).effect).toBe(ALLOWED_BY_BASH_RULES)
     expect((await shell("npm test", { own: [undefined], effect: "ask" })).effect).toBe("ask")
   })
   test("the check can't say yes to what runs later on its own", async () => {
@@ -215,17 +213,17 @@ describe("auto", () => {
   })
   test("what the user always allows needs no check", async () => {
     world.answer = () => Effect.succeed({ text: "ASK: no" })
-    expect((await step({ saved: true })).effect).toBe("allow")
+    expect((await leftToCheck({ saved: true })).effect).toBe("allow")
     expect((await shell("node node.js > x", { saved: true })).effect).toBe("ask")
     expect((await file("edit", "/etc/hosts", { saved: true })).effect).toBe("ask")
   })
   test("helpers have it too, other sessions don't", async () => {
-    expect((await step({ sessionID: "grandchild" as never })).effect).toBe("allow")
-    expect((await step({ sessionID: "other" as never })).effect).toBe("ask")
+    expect((await leftToCheck({ sessionID: "grandchild" as never })).effect).toBe("allow")
+    expect((await leftToCheck({ sessionID: "other" as never })).effect).toBe("ask")
   })
   test("what already waits is looked at again", async () => {
     Mode.turnOff("top")
-    const [fine, not] = [await step({ sessionID: "child" as never }), await shell("git push")]
+    const [fine, not] = [await leftToCheck({ sessionID: "child" as never }), await shell("git push")]
     world.pending.push({ ...fine, id: "per_1" }, { ...not, id: "per_2" })
     await auto()
     await Bun.sleep(20)
@@ -275,7 +273,7 @@ describe("plan mode", () => {
   })
   test("looking is fine, the rest asks each time", async () => {
     await auto()
-    expect((await shell("ls")).effect).toBe(BY_RULES)
+    expect((await shell("ls")).effect).toBe(ALLOWED_BY_BASH_RULES)
     for (const event of [
       await shell("npm test", { saved: true, own: [allow("shell")] }),
       await asks("files_delete", { saved: true }),

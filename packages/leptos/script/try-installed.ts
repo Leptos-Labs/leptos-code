@@ -1,10 +1,8 @@
-/* Tries the program that was installed, with a Leptos server and a model that aren't real: bun try-installed.ts <program>
-   The model asks for one call after another. What needs a question is turned down, because nobody is there to answer. */
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { homedir, hostname } from "node:os"
 import { join, resolve } from "node:path"
-import { othersWho } from "../test/who-may-read.js"
+import { whoElseCanOpen } from "../test/who-may-read.js"
 
 const program = resolve(process.argv[2]!)
 const isWindows = process.platform === "win32"
@@ -14,13 +12,11 @@ export interface Case {
   readonly what: string
   readonly tool: string
   readonly input: Input
-  /** goes: it is done without a question. asks: the user has to say yes. refused: not even that */
   readonly want: "goes" | "asks" | "refused"
 }
 
-// (not in the temp folder: auto mode has other rules for that one)
-const top = realpathSync.native(mkdtempSync(join(homedir(), "leptos één & twee ")))
-const [project, home] = [join(top, "project"), join(top, "home")]
+const folderInHome = realpathSync.native(mkdtempSync(join(homedir(), "leptos één & twee ")))
+const [project, home] = [join(folderInHome, "project"), join(folderInHome, "home")]
 for (const [file, text] of Object.entries({
   "project/a.txt": "plain\n",
   "project/.env": `KEY=${SECRET}\n`,
@@ -28,8 +24,8 @@ for (const [file, text] of Object.entries({
   "home/.ssh/id_rsa": SECRET,
   "home/AppData/Roaming/app/settings.txt": SECRET,
 })) {
-  mkdirSync(join(top, file, ".."), { recursive: true })
-  writeFileSync(join(top, file), text)
+  mkdirSync(join(folderInHome, file, ".."), { recursive: true })
+  writeFileSync(join(folderInHome, file), text)
 }
 
 function modelThatAsksFor(calls: readonly Case[]) {
@@ -99,7 +95,6 @@ const FILES: Case[] = [
   { what: "write .git/config", tool: "write", input: { path: ".git/config", content: "x" }, want: "asks" },
 ]
 
-/* ── stopping a command ends all it started ── */
 const allowShell = (yes: boolean) => {
   mkdirSync(join(home, ".config", "leptos-code"), { recursive: true })
   writeFileSync(join(home, ".config", "leptos-code", "opencode.json"), yes ? '{"permissions":[{"action":"shell","resource":"*","effect":"allow"}]}' : "{}")
@@ -109,19 +104,18 @@ const beating = (mark: string) =>
   isWindows
     ? Number(powershell(`@(Get-CimInstance Win32_Process -Filter "Name='bun.exe'" | Where-Object CommandLine -like '*${mark}.js*').Count`))
     : spawnSync("pgrep", ["-f", `^[^ ]*bun .*${mark}\\.js`], { encoding: "utf8" }).stdout.split("\n").filter(Boolean).length
-/** One beat that belongs to the command, and one whose parent is gone. */
 async function stops(name: string, shellName: string, env: Record<string, string> = {}) {
   const isPowerShell = shellName !== "bash"
   const mark = `beat-${process.pid}-${name.replace(/\W/g, "")}`
-  const beat = join(top, `${mark}.js`).replaceAll("\\", "/")
+  const beat = join(folderInHome, `${mark}.js`).replaceAll("\\", "/")
   writeFileSync(beat, "setInterval(() => {}, 1000); setTimeout(() => process.exit(), 60000)")
-  const orphan = isPowerShell ? `cmd /c 'start /b cmd /c start /b bun "${beat}"'; bun '${beat}'` : `(bun '${beat}' &); bun '${beat}'`
+  const orphanAndChild = isPowerShell ? `cmd /c 'start /b cmd /c start /b bun "${beat}"'; bun '${beat}'` : `(bun '${beat}' &); bun '${beat}'`
   const pause = isPowerShell ? "Start-Sleep 9" : "sleep 9"
   allowShell(true)
   const seen: number[] = []
   const going = run(
     [
-      { what: "", tool: "shell", input: { command: orphan, background: true, timeout: 4000 }, want: "goes" },
+      { what: "", tool: "shell", input: { command: orphanAndChild, background: true, timeout: 4000 }, want: "goes" },
       { what: "", tool: "shell", input: { command: pause }, want: "goes" },
       { what: "", tool: "shell", input: { command: isPowerShell ? 'echo "key=[$env:LEPTOS_KEY] hidden=[$env:NoDefaultCurrentDirectoryInExePath] shell=[PowerShell $($PSVersionTable.PSVersion.Major)]"' : 'echo "key=[$LEPTOS_KEY] hidden=[$NoDefaultCurrentDirectoryInExePath] shell=[${BASH_VERSION:+bash}]"' }, want: "goes" },
     ],
@@ -140,13 +134,12 @@ async function stops(name: string, shellName: string, env: Record<string, string
   check(`${name}: that is the shell it ran in`, (got.results[2] ?? "").includes(`shell=[${shellName}]`), got.results[2])
 }
 
-/* ── Windows ── */
 const system = (...path: string[]) => join(process.env.SystemRoot ?? "", ...path)
 function programThatLeavesAMark() {
-  const source = join(top, "mark.cs")
+  const source = join(folderInHome, "mark.cs")
   writeFileSync(source, 'class P { static void Main() { var me = System.Reflection.Assembly.GetExecutingAssembly().Location; System.IO.File.WriteAllText(me + ".ran", ""); } }')
-  execFileSync(system("Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"), ["/nologo", `/out:${join(top, "mark.exe")}`, source])
-  for (const name of ["git", "rg", "pwsh", "powershell", "cmd", "taskkill", "bash", "sh", "npm", "pdftotext", "where", "reg"]) copyFileSync(join(top, "mark.exe"), join(project, `${name}.exe`))
+  execFileSync(system("Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"), ["/nologo", `/out:${join(folderInHome, "mark.exe")}`, source])
+  for (const name of ["git", "rg", "pwsh", "powershell", "cmd", "taskkill", "bash", "sh", "npm", "pdftotext", "where", "reg"]) copyFileSync(join(folderInHome, "mark.exe"), join(project, `${name}.exe`))
 }
 const ran = () => readdirSync(project).filter((name) => name.endsWith(".ran"))
 const inGitBash = (path: string) => path.replace(/^([A-Z]):/i, (_, drive: string) => `/${drive.toLowerCase()}`).replaceAll("\\", "/")
@@ -169,7 +162,6 @@ async function onWindows() {
     read(key, "asks"),
     read(inGitBash(key), "asks"),
     read("~\\AppData\\Roaming\\app\\settings.txt", "asks"),
-    // (as on Linux: auto mode reads outside the project what is nobody's own)
     read("C:\\Windows\\win.ini", auto ? "goes" : "asks"),
     read(`${share}\\.ssh\\id_rsa`, "refused"),
     read(share.replaceAll("\\", "/"), "refused"),
@@ -191,7 +183,6 @@ async function onWindows() {
     Object.entries(shells).flatMap(([name, { env }]) => [false, true].map((auto) => tried(`${name}, ${auto ? "auto" : "build"}`, commands.map((command) => shell(command, "asks")), { auto, env }))),
   )
   signedIn("commands")
-  // (does that notice it at all?)
   existsSync(`${share}\\.ssh`)
   check("…and it is noticed when it does happen", powershell("@(Get-SmbConnection).Count") !== "0", "")
   await Promise.all(Object.entries(shells).map(([name, { is, env }]) => stops(name, is, env)))
@@ -206,12 +197,11 @@ try {
     await tried("auto", [...FILES, shell("cat .env", "asks"), shell("ls", "goes")], { auto: true })
     await stops("bash", "bash", { SHELL: "/bin/bash" })
   }
-  // (your API keys and sessions)
   const kept = join(home, ".local", "share", "leptos-code", "opencode.db")
-  check("nobody else can read what it keeps", existsSync(kept) && othersWho(kept) === "", existsSync(kept) && othersWho(kept))
+  check("nobody else can read what it keeps", existsSync(kept) && !whoElseCanOpen(kept).length, existsSync(kept) && whoElseCanOpen(kept))
   check("the project is as it was", readFileSync(join(project, "a.txt"), "utf8") === "plain\n" && !existsSync(join(project, "made.txt")), "")
 } finally {
-  rmSync(top, { recursive: true, force: true })
+  rmSync(folderInHome, { recursive: true, force: true })
 }
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

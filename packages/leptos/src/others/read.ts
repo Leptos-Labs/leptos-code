@@ -398,7 +398,6 @@ const ITS_FOLDER = "<its folder>"
 /** What a server would start or call, for the user to judge. */
 export function serverShown(one: Server) {
   if ("url" in one) return `connects to ${shown(one.url)}`
-  // (the folder first: in JSON the \ of Windows would be two, and an update, which has another folder, another server)
   const words = one.command.map((word) => {
     const said = word.replaceAll(one.folder, ITS_FOLDER)
     return /^[\w@%+=:,./\\-]+$/.test(said.replaceAll(ITS_FOLDER, "x")) ? said : JSON.stringify(said)
