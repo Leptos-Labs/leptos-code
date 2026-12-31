@@ -16,12 +16,13 @@ export const shippedRg = (await resolveRipgrep({ os: process.platform, arch: pro
 bringRg(shippedRg);
 
 // (not in the temp folder: auto mode has other rules for that one)
-export const work = realpathSync(mkdtempSync("/var/tmp/leptos-code-rules-"));
+export const work = realpathSync.native(mkdtempSync(process.platform === "win32" ? join(os.homedir(), "leptos-code-rules-") : "/var/tmp/leptos-code-rules-"));
 export const home = join(work, "home");
 mkdirSync(home);
 // (Bun keeps the home folder that the process began with)
 mock.module("node:os", () => ({ ...os, default: os, homedir: () => home }));
-Object.assign(process.env, { HOME: home, LEPTOS_KEY: "sk-leptos-test", LEPTOS_URL: "http://127.0.0.1:9", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" });
+// (on Windows programs find the home folder in other ways, and the pdftotext of Git crashes when those disagree)
+Object.assign(process.env, { ...(process.platform !== "win32" && { HOME: home }), LEPTOS_KEY: "sk-leptos-test", LEPTOS_URL: "http://127.0.0.1:9", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" });
 for (const name of ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "LEPTOS_CONFIG", "VIRTUAL_ENV"]) delete process.env[name];
 process.on("exit", () => rmSync(work, { recursive: true, force: true }));
 

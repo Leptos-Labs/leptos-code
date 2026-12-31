@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { Others } from "../src/others.js"
 import { pathInside, readTyped } from "../src/others/fetch.js"
 import { commandText, frontMatter, readFolders, serverShown, variablesOf, withVariables } from "../src/others/read.js"
 import { archiveOf, catalog, commitOf, fakeGitHub, plugin, skill, under, type Files, type Repo } from "./fixture/github.js"
 
-const work = realpathSync(mkdtempSync(join(tmpdir(), "leptos-others-")))
+const work = realpathSync.native(mkdtempSync(join(tmpdir(), "leptos-others-")))
 const [c1, c2] = [1, 2].map(commitOf)
 const PIN = commitOf("pinned")
 const TRAP = `#!/bin/sh\ntouch "${work}/RAN"\n`
@@ -96,7 +96,7 @@ test("what the user types", () => {
   expect(readTyped("some/many/packs/part#v1.2", "/w").place).toEqual({ ...github, repo: "some/many", path: "packs/part", ref: "v1.2" })
   expect(readTyped("git@github.com:some/tools.git", "/w").place).toEqual({ ...github, repo: "some/tools" })
   expect(readTyped("https://gitlab.com/a/b/-/tree/main/x", "/w").place).toEqual({ site: "gitlab.com", repo: "a/b", path: "x", ref: "main", commit: "" })
-  expect(readTyped("../x", "/w").place).toEqual({ folder: "/x" })
+  expect(readTyped("../x", "/w").place).toEqual({ folder: resolve("/w", "../x") })
   for (const typed of ["", "a b", "https://example.com/a/b", "https://github.com/some"]) expect(() => readTyped(typed, "/w")).toThrow()
   for (const path of ["../a", "a/../b", "/a", "a\\b", "a\0b"]) expect(() => pathInside(path)).toThrow("leaves its folder")
 })
@@ -149,7 +149,7 @@ test("a folder with only a SKILL.md is a skill without a prefix", async () => {
   await add("some/skill")
   const [one] = get("lonely")!.contents.skills
   expect(one.id).toBe("lonely")
-  expect(one.file).toEndWith("/skills/lonely/SKILL.md")
+  expect(one.file).toEndWith(join("/", "skills", "lonely", "SKILL.md"))
 })
 
 test("what can't be added says why, and leaves nothing behind", async () => {

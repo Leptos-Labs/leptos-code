@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Trust } from "../src/trust.js"
+import { othersWho } from "./who-may-read.js"
 
 const made: string[] = []
 afterEach(() => made.splice(0).forEach((folder) => rmSync(folder, { recursive: true, force: true })))
@@ -27,7 +28,7 @@ test("a folder with settings isn't trusted until the user says so", () => {
   Trust.add(data, [repo])
   expect(Trust.has(data, repo, home)).toBe(true)
   expect(Trust.leftOut(data, join(repo, "sub"), home)).toEqual([])
-  expect(statSync(join(data, "trusted.json")).mode & 0o777).toBe(0o600)
+  expect(othersWho(join(data, "trusted.json"))).toBe("")
 })
 
 test("trust is for exactly that folder, not for what is cloned into it", () => {

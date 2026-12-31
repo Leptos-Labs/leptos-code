@@ -1,148 +1,22 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import type { Context } from "@opencode/plugin/effect/plugin"
-import type { PermissionEvaluation } from "@opencode/plugin/effect/permission"
-import type { Permission } from "@opencode/schema/permission"
 import { Tool } from "@opencode/schema/tool"
-import { Effect, Exit, Scope, Stream } from "effect"
+import { Effect, Exit } from "effect"
 import { join } from "node:path"
-import { Auto } from "../src/auto.js"
 import { Mode } from "../src/mode.js"
-// (what it does to the home folder has to come before the rules look at it)
-import { home, project } from "./rules-kit.js"
+import { allow, asks, auto, file, root, says, shell, start, world } from "./auto-kit.js"
+import { home } from "./rules-kit.js"
 
-const { root } = project(
-  {
-    "a.txt": "a\n",
-    ".env": "KEY=hunter2\n",
-    "sub/.env": "x\n",
-    "node.js": "x\n",
-    "package.json": '{"scripts":{"test":"vitest run"}}',
-    ".git/config": "x\n",
-  },
-  home,
-)
-const allow = (action: string, resource = "*"): Permission.Rule => ({ action, resource, effect: "allow" })
-const says = (effect: Permission.Effect, action: string, resource = "*"): Permission.Rule => ({
-  action,
-  resource,
-  effect,
-})
-
-type Hook = (event: never) => Effect.Effect<void, unknown>
-type Handler = (input: never) => Effect.Effect<Record<string, unknown>>
-interface World {
-  readonly hooks: Record<string, Hook>
-  readonly rpc: Record<string, Handler>
-  readonly prompts: Array<{ prompt: string; model?: { id: string; variant?: string } }>
-  readonly replies: Array<{ requestID: string; decision: string }>
-  readonly pending: Array<Record<string, unknown>>
-  readonly emitted: unknown[]
-  answer: (prompt: string) => Effect.Effect<{ text: string }, Error>
-  agents: Record<string, string>
-}
-const parents: Record<string, string | undefined> = { child: "top", grandchild: "child" }
-let world: World
-let scope: Scope.Closeable | undefined
-
-async function start(ms?: number) {
-  if (scope) await Effect.runPromise(Scope.close(scope, Exit.void))
-  const store = new Map<string, unknown>()
-  world = {
-    hooks: {},
-    rpc: {},
-    prompts: [],
-    replies: [],
-    pending: [],
-    emitted: [],
-    agents: {},
-    answer: () => Effect.succeed({ text: "ALLOW" }),
-  }
-  const hook = (domain: string) => (name: string, callback: Hook) =>
-    Effect.sync(() => {
-      world.hooks[`${domain}.${name}`] = callback
-    })
-  const ctx = {
-    location: { directory: root },
-    permission: {
-      hook: hook("permission"),
-      list: ({ sessionID }: { sessionID: string }) =>
-        Effect.sync(() => world.pending.filter((one) => one.sessionID === sessionID)),
-      reply: (input: World["replies"][number]) => Effect.sync(() => void world.replies.push(input)),
-    },
-    tool: { hook: hook("tool") },
-    shell: { hook: hook("shell") },
-    session: {
-      get: ({ sessionID }: { sessionID: string }) =>
-        sessionID === "broken"
-          ? Effect.die(new Error("no such session"))
-          : Effect.sync(() => ({
-              id: sessionID,
-              parentID: parents[sessionID],
-              agent: world.agents[sessionID] ?? "build",
-              model: { id: "own", providerID: "leptos" },
-            })),
-    },
-    storage: {
-      get: (key: string) => Effect.sync(() => store.get(key)),
-      set: (key: string, value: unknown) => Effect.sync(() => void store.set(key, value)),
-      remove: (key: string) => Effect.sync(() => void store.delete(key)),
-    },
-    experimental: {
-      generate: {
-        text: (input: World["prompts"][number]) => {
-          world.prompts.push(input)
-          return world.answer(input.prompt)
-        },
-      },
-    },
-    rpc: {
-      register: (_: unknown, handlers: Record<string, Handler>) =>
-        Effect.sync(() => {
-          Object.assign(world.rpc, handlers)
-          return { events: { emit: (...event: unknown[]) => Effect.sync(() => void world.emitted.push(event)) } }
-        }),
-    },
-    event: { subscribe: () => Stream.never },
-  }
-  scope = await Effect.runPromise(Scope.make())
-  await Effect.runPromise(
-    Auto.plugin(ctx as unknown as Context, { said: () => Effect.succeed(["run node.js for me"]), ms }).pipe(
-      Scope.provide(scope),
-    ),
-  )
-}
-beforeEach(async () => {
-  Mode.turnOff("top")
-  await start()
-})
-
-let calls = 0
-async function asks(action: string, given: Partial<PermissionEvaluation> & { tool?: string } = {}) {
-  const { tool, ...more } = given
-  const id = `call-${++calls}`
-  if (tool) await Effect.runPromise(world.hooks["tool.execute.before"]!({ id, tool, input: {} } as never))
-  const event = {
-    sessionID: "top",
-    action,
-    resources: ["*"],
-    effect: "allow",
-    source: { type: "tool", messageID: "m", id },
-    ...more,
-  } as PermissionEvaluation
-  await Effect.runPromise(world.hooks["permission.evaluate"]!(event as never))
-  return event
-}
-const shell = (command: string, more: Partial<PermissionEvaluation> = {}) =>
-  asks("shell", { resources: [command], metadata: { command, cwd: root }, ...more })
-const file = (action: string, path: string, more: Partial<PermissionEvaluation> = {}) =>
-  asks(action, { resources: [path], paths: [path.startsWith("/") ? path : join(root, path)], ...more })
-const auto = (sessionID = "top") => Effect.runPromise(world.rpc.set!({ sessionID, auto: true } as never))
+const isWindows = process.platform === "win32"
+// What the rules for bash allow. On Windows a command is never judged by them: on-windows.ts has the rest.
+const BY_RULES = isWindows ? "ask" : "allow"
+/** Something that the check decides about. */
+const step = (more: Parameters<typeof asks>[1] = {}) =>
+  isWindows ? asks("files_change", { metadata: { input: { path: "node.js" } }, ...more }) : shell("node node.js", more)
 
 describe("build", () => {
   test("looking around needs no question", async () => {
     for (const event of [
-      await shell("ls -la"),
-      await shell("cat a.txt | head -3"),
+      ...(isWindows ? [] : [await shell("ls -la"), await shell("cat a.txt | head -3")]),
       await file("read", "a.txt"),
       await asks("grep", { resources: ["x"], metadata: { absolute: root } }),
       await asks("glob", { resources: ["*.ts"] }),
@@ -195,7 +69,7 @@ describe("build", () => {
     expect((await file("edit", "a.txt", { saved: true })).effect).toBe("allow")
     expect((await shell("npm test", { saved: true })).effect).toBe("allow")
     expect((await shell("git log > x", { saved: true })).effect).toBe("ask")
-    expect((await shell("npm test 2>&1 >/dev/null", { saved: true })).effect).toBe("allow")
+    expect((await shell("npm test 2>&1 >/dev/null", { saved: true })).effect).toBe(BY_RULES)
     for (const path of [".git/config", ".opencode/plugin/x.ts", "opencode.json"])
       expect([path, (await file("edit", path, { saved: true })).once]).toEqual([path, true])
   })
@@ -287,8 +161,8 @@ describe("auto", () => {
   beforeEach(() => auto())
 
   test("the rules decide what is sure, without a model", async () => {
-    expect((await shell("ls")).effect).toBe("allow")
-    expect((await shell("npm test")).effect).toBe("allow")
+    expect((await shell("ls")).effect).toBe(BY_RULES)
+    expect((await shell("npm test")).effect).toBe(BY_RULES)
     expect((await file("edit", "a.txt")).effect).toBe("allow")
     const push = await shell("git push")
     expect([push.effect, push.message]).toEqual(["ask", expect.stringMatching(/^auto mode asks: ./)])
@@ -296,7 +170,7 @@ describe("auto", () => {
     expect(world.prompts).toEqual([])
   })
   test("the check decides the rest", async () => {
-    expect((await shell("node node.js")).effect).toBe("allow")
+    expect((await step()).effect).toBe("allow")
     expect(world.prompts).toHaveLength(1)
     expect(world.prompts[0]!.model).toEqual({ id: "own", providerID: "leptos", variant: "none" } as never)
     expect(world.prompts[0]!.prompt).toContain('"user_said":["run node.js for me"]')
@@ -305,33 +179,33 @@ describe("auto", () => {
   })
   test("a no of the check is a question", async () => {
     world.answer = () => Effect.succeed({ text: "ASK: it is EVIL" })
-    const event = await shell("node node.js")
+    const event = await step()
     expect([event.effect, event.message]).toEqual(["ask", "auto mode asks: its check says “it is EVIL”"])
   })
   test("no answer, an unclear one or an error is a question", async () => {
     for (const answer of [() => Effect.succeed({ text: "sure" }), () => Effect.fail(new Error("away"))]) {
       world.answer = answer
-      expect((await shell("node node.js")).effect).toBe("ask")
+      expect((await step()).effect).toBe("ask")
     }
     await start(50)
     await auto()
     world.answer = () => Effect.never
-    const late = await shell("node node.js")
+    const late = await step()
     expect([late.effect, late.message]).toEqual(["ask", "auto mode asks: the safety check took too long"])
   })
   test("turned off while the check thinks", async () => {
     world.answer = () => Effect.sync(() => (Mode.turnOff("top"), { text: "ALLOW" }))
-    expect((await shell("node node.js")).effect).toBe("ask")
+    expect((await step()).effect).toBe("ask")
   })
   test("another model can do the check", async () => {
     await Effect.runPromise(world.rpc.setCheck!({ model: { providerID: "leptos", id: "small" } } as never))
-    await shell("node node.js")
+    await step()
     expect(world.prompts[0]!.model?.id).toBe("small")
   })
   test("the user's own rules: a named one that asks keeps asking", async () => {
     expect((await shell("npm test", { own: [says("ask", "shell", "npm *")], effect: "ask" })).effect).toBe("ask")
-    expect((await shell("npm test", { own: [says("ask", "shell")], effect: "ask" })).effect).toBe("allow")
-    expect((await shell("git push", { own: [allow("shell", "git push*")] })).effect).toBe("allow")
+    expect((await shell("npm test", { own: [says("ask", "shell")], effect: "ask" })).effect).toBe(BY_RULES)
+    expect((await shell("git push", { own: [allow("shell", "git push*")] })).effect).toBe(BY_RULES)
     expect((await shell("npm test", { own: [undefined], effect: "ask" })).effect).toBe("ask")
   })
   test("the check can't say yes to what runs later on its own", async () => {
@@ -341,17 +215,17 @@ describe("auto", () => {
   })
   test("what the user always allows needs no check", async () => {
     world.answer = () => Effect.succeed({ text: "ASK: no" })
-    expect((await shell("node node.js", { saved: true })).effect).toBe("allow")
+    expect((await step({ saved: true })).effect).toBe("allow")
     expect((await shell("node node.js > x", { saved: true })).effect).toBe("ask")
     expect((await file("edit", "/etc/hosts", { saved: true })).effect).toBe("ask")
   })
   test("helpers have it too, other sessions don't", async () => {
-    expect((await shell("npm test", { sessionID: "grandchild" as never })).effect).toBe("allow")
-    expect((await shell("npm test", { sessionID: "other" as never })).effect).toBe("ask")
+    expect((await step({ sessionID: "grandchild" as never })).effect).toBe("allow")
+    expect((await step({ sessionID: "other" as never })).effect).toBe("ask")
   })
   test("what already waits is looked at again", async () => {
     Mode.turnOff("top")
-    const [fine, not] = [await shell("npm test", { sessionID: "child" as never }), await shell("git push")]
+    const [fine, not] = [await step({ sessionID: "child" as never }), await shell("git push")]
     world.pending.push({ ...fine, id: "per_1" }, { ...not, id: "per_2" })
     await auto()
     await Bun.sleep(20)
@@ -401,7 +275,7 @@ describe("plan mode", () => {
   })
   test("looking is fine, the rest asks each time", async () => {
     await auto()
-    expect((await shell("ls")).effect).toBe("allow")
+    expect((await shell("ls")).effect).toBe(BY_RULES)
     for (const event of [
       await shell("npm test", { saved: true, own: [allow("shell")] }),
       await asks("files_delete", { saved: true }),

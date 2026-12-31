@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SignIn } from "../src/signin"
+import { othersWho } from "./who-may-read.js"
 
 let dir = ""
 let env: NodeJS.ProcessEnv = {}
@@ -11,8 +13,6 @@ beforeEach(() => {
   env = { LEPTOS_CONFIG: join(dir, "sub", "config") }
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
-
-const modeOf = (path: string) => (statSync(path).mode & 0o777).toString(8)
 
 /** A Leptos server that approves a sign-in after `waits` questions. */
 const server = (answers: (query: URLSearchParams, method: string) => Response) => {
@@ -33,17 +33,19 @@ test("saves a sign-in for this user alone and reads it back", () => {
   expect(SignIn.account(env)).toBeUndefined()
   SignIn.save({ url: "https://leptos.example", key: "sk-1" }, env)
   expect(SignIn.account(env)).toEqual({ url: "https://leptos.example", key: "sk-1" })
-  expect(modeOf(env.LEPTOS_CONFIG!)).toBe("600")
-  expect(modeOf(join(dir, "sub"))).toBe("700")
+  expect([othersWho(env.LEPTOS_CONFIG!), othersWho(join(dir, "sub"))]).toEqual(["", ""])
 })
 
 test("keeps the other settings of the launcher, and closes a file that others could read", () => {
   SignIn.save({ url: "https://old.example", key: "sk-old" }, env)
   writeFileSync(env.LEPTOS_CONFIG!, "url=https://old.example\nmodel=qwen\nkey=sk-old\n")
-  chmodSync(env.LEPTOS_CONFIG!, 0o644)
+  // (S-1-1-0 is everyone, whatever Windows calls that in the language it has)
+  if (process.platform === "win32") execFileSync("icacls", [env.LEPTOS_CONFIG!, "/grant", "*S-1-1-0:R"])
+  else chmodSync(env.LEPTOS_CONFIG!, 0o644)
+  expect(othersWho(env.LEPTOS_CONFIG!)).not.toBe("")
   SignIn.save({ url: "https://new.example", key: "sk-new" }, env)
   expect(readFileSync(env.LEPTOS_CONFIG!, "utf8")).toBe("url=https://new.example\nkey=sk-new\nmodel=qwen\n")
-  expect(modeOf(env.LEPTOS_CONFIG!)).toBe("600")
+  expect(othersWho(env.LEPTOS_CONFIG!)).toBe("")
 })
 
 test("signing out forgets the key and remembers the address", () => {

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { join } from "node:path"
 import { diffLines, isShownWhole, questionOf, stepOf, tilde } from "../../src/remote/steps.js"
 
 const FOLDER = "/work/app"
@@ -7,12 +8,12 @@ const shell = (command: string) => ({ name: "shell", input: { command } })
 test("a call reads as a verb the website knows", () => {
   const label = (name: string, input: object) => stepOf({ name, input }, FOLDER).label
   expect(label("shell", { command: "ls -la" })).toBe("run ls -la")
-  expect(label("read", { path: "/work/app/src/a.ts" })).toBe("read src/a.ts")
+  expect(label("read", { path: "/work/app/src/a.ts" })).toBe(`read ${join("src", "a.ts")}`)
   expect(label("read", { path: "/etc/hosts" })).toBe("read /etc/hosts")
   expect(label("grep", { pattern: "todo" })).toBe("search todo")
   expect(label("subagent", { description: "look around", agent: "general" })).toBe("agent: look around")
   expect(label("mcp_thing", { a: 1 })).toBe('mcp_thing {"a":1}')
-  expect(tilde("/home/me/x", "/home/me")).toBe("~/x")
+  expect(tilde(join("/home/me", "x"), join("/home/me"))).toBe(join("~", "x"))
   expect(tilde("/home/meer", "/home/me")).toBe("/home/meer")
 })
 

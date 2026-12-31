@@ -1,5 +1,5 @@
 // Nothing in here may reach the real pkexec or sudo: they open a window on the screen.
-import { afterAll, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
 import { spawn, spawnSync } from "node:child_process"
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -62,73 +62,76 @@ test.each([
   "man sudo",
 ])("%p doesn't", (command) => expect(Root.becomesRoot(command)).toBeUndefined())
 
-test.each(["sudo apt install x", "sudo sh -c 'a && b > c'", 'sudo echo "a; b"'])("%p asks in the window", (command) => {
-  expect(Root.refusal(command, pathWith())).toBeUndefined()
-  expect(Root.withPkexec(command)).toContain("pkexec")
-})
-test.each([
-  "sudo -u me ls",
-  "sudo A=1 ls",
-  "sudo a && b",
-  "sudo a > b",
-  "cd x; sudo a",
-  "sudo a $(b)",
-  "sudo a # b",
-  "sudo a 'b",
-  "sudo a\nb",
-  "sudo sudo a",
-  "pkexec a",
-  "su",
-  "sudo",
-])("%p is turned down", (command) => {
-  expect(Root.refusal(command, pathWith())).toContain('Call shell again with only "sudo COMMAND"')
-  expect(Root.withPkexec(command)).toBe(command)
-})
-test("without pkexec there is nothing to ask in", () =>
-  expect(Root.refusal("sudo ls", work)).toContain("pkexec isn't installed"))
-test("other commands stay what they are", () => {
-  expect([Root.refusal("ls"), Root.withPkexec("ls")]).toEqual([undefined, "ls"])
-})
+// (Windows has no pkexec and no processes in groups: there it is always turned down, see on-windows.ts)
+describe.if(process.platform !== "win32")("asking in a window", () => {
+  test.each(["sudo apt install x", "sudo sh -c 'a && b > c'", 'sudo echo "a; b"'])("%p asks in the window", (command) => {
+    expect(Root.refusal(command, pathWith())).toBeUndefined()
+    expect(Root.withPkexec(command)).toContain("pkexec")
+  })
+  test.each([
+    "sudo -u me ls",
+    "sudo A=1 ls",
+    "sudo a && b",
+    "sudo a > b",
+    "cd x; sudo a",
+    "sudo a $(b)",
+    "sudo a # b",
+    "sudo a 'b",
+    "sudo a\nb",
+    "sudo sudo a",
+    "pkexec a",
+    "su",
+    "sudo",
+  ])("%p is turned down", (command) => {
+    expect(Root.refusal(command, pathWith())).toContain('Call shell again with only "sudo COMMAND"')
+    expect(Root.withPkexec(command)).toBe(command)
+  })
+  test("without pkexec there is nothing to ask in", () =>
+    expect(Root.refusal("sudo ls", work)).toContain("pkexec isn't installed"))
+  test("other commands stay what they are", () => {
+    expect([Root.refusal("ls"), Root.withPkexec("ls")]).toEqual([undefined, "ls"])
+  })
 
-test("it runs in the folder it was given, and tells how it ended", () => {
-  expect(run(`sudo sh -c 'pwd; echo "$HOME"; exit 4'`)).toEqual([`${work}\n/nowhere`, 4])
-  expect(run(`sudo echo "a  b" it's fine'`)).toEqual(["a  b its fine", 0])
-})
-test("no password", () => {
-  expect(run("sudo touch x", pathWith("exit 126"))).toEqual([
-    "(the user gave no password, so nothing ran. Don't try it again unless they ask for it)",
-    126,
-  ])
-  expect(run("sudo touch x", pathWith("exit 127"))[0]).toContain("root was not to be had")
-  // (a command of its own that ends like that did run)
-  expect(run("sudo sh -c 'exit 126'")).toEqual(["", 126])
-})
-test.each(["SIGTERM", "SIGKILL"] as const)(
-  "%s ends what root runs",
-  async (signal) => {
-    const tag = `${TAG}-${signal}`
-    const child = spawn("bash", ["-c", Root.withPkexec(`sudo bash -c 'exec -a ${tag} sleep 60'`)], {
-      env: { ...process.env, PATH: pathWith() },
+  test("it runs in the folder it was given, and tells how it ended", () => {
+    expect(run(`sudo sh -c 'pwd; echo "$HOME"; exit 4'`)).toEqual([`${work}\n/nowhere`, 4])
+    expect(run(`sudo echo "a  b" it's fine'`)).toEqual(["a  b its fine", 0])
+  })
+  test("no password", () => {
+    expect(run("sudo touch x", pathWith("exit 126"))).toEqual([
+      "(the user gave no password, so nothing ran. Don't try it again unless they ask for it)",
+      126,
+    ])
+    expect(run("sudo touch x", pathWith("exit 127"))[0]).toContain("root was not to be had")
+    // (a command of its own that ends like that did run)
+    expect(run("sudo sh -c 'exit 126'")).toEqual(["", 126])
+  })
+  test.each(["SIGTERM", "SIGKILL"] as const)(
+    "%s ends what root runs",
+    async (signal) => {
+      const tag = `${TAG}-${signal}`
+      const child = spawn("bash", ["-c", Root.withPkexec(`sudo bash -c 'exec -a ${tag} sleep 60'`)], {
+        env: { ...process.env, PATH: pathWith() },
+        cwd: work,
+        detached: true,
+        stdio: "ignore",
+      })
+      expect(await until(() => running(tag))).toBe(true)
+      process.kill(-child.pid!, signal)
+      expect(await until(() => !running(tag))).toBe(true)
+    },
+    15_000,
+  )
+  test("a password that comes after it was stopped starts nothing", async () => {
+    const ran = join(work, "late")
+    const child = spawn("bash", ["-c", Root.withPkexec(`sudo touch ${ran}`)], {
+      env: { ...process.env, PATH: pathWith('trap "" TERM; sleep 1; exec env -i PATH=/usr/bin:/bin "$@"') },
       cwd: work,
       detached: true,
       stdio: "ignore",
     })
-    expect(await until(() => running(tag))).toBe(true)
-    process.kill(-child.pid!, signal)
-    expect(await until(() => !running(tag))).toBe(true)
-  },
-  15_000,
-)
-test("a password that comes after it was stopped starts nothing", async () => {
-  const ran = join(work, "late")
-  const child = spawn("bash", ["-c", Root.withPkexec(`sudo touch ${ran}`)], {
-    env: { ...process.env, PATH: pathWith('trap "" TERM; sleep 1; exec env -i PATH=/usr/bin:/bin "$@"') },
-    cwd: work,
-    detached: true,
-    stdio: "ignore",
+    await Bun.sleep(400)
+    process.kill(-child.pid!, "SIGKILL")
+    await Bun.sleep(1500)
+    expect(await Bun.file(ran).exists()).toBe(false)
   })
-  await Bun.sleep(400)
-  process.kill(-child.pid!, "SIGKILL")
-  await Bun.sleep(1500)
-  expect(await Bun.file(ran).exists()).toBe(false)
 })
