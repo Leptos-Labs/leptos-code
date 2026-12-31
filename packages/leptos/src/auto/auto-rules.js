@@ -8,6 +8,7 @@ import { isDivider, isTextOnly, mayTell, onlyShows, onlyTells, showsEnvironment 
 import { homeFolder, homePlace, isFresh, isTemp, staysOld } from "./auto-places.js";
 import { readLine, withoutBraces } from "./auto-shell.js";
 import { isSecret, isWithin, locate } from "./code-paths.js";
+import { programFile } from "./kit.js";
 
 const UNKNOWN = "\0";
 const MOST_NESTED = 8;
@@ -288,8 +289,11 @@ function secretUnder(folders, { root }, shows = () => true) {
 const isInRepository = (folder) => existsSync(join(folder, ".git/objects")) || (existsSync(join(folder, ".git")) && !isFolder(join(folder, ".git"))) || (dirname(folder) !== folder && isInRepository(dirname(folder)));
 // What git or rg would show, by asking it for the names alone → the same
 function secretNamed(program, args, folder, line) {
-  const { stdout, error, status } = spawnSync(program, args, { cwd: folder, encoding: "utf8", timeout: NAMING_MS, maxBuffer: 32 << 20, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
-  // (when it can't be started, the command can't either)
+  const file = programFile(program);
+  // (without git its command can't start either)
+  if (!file) return "";
+  const { stdout, error, status } = spawnSync(file, args, { cwd: folder, encoding: "utf8", timeout: NAMING_MS, maxBuffer: 32 << 20, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
+  // (ENOENT: the folder isn't there, so the command can't start in it either)
   if (error) return /^(?:ENOENT|ENOTDIR)$/.test(error.code) ? "" : TOO_MANY;
   // (then it couldn't tell: that is no yes)
   if (status > 1 && (program !== "git" || isInRepository(folder))) line.told.acts = line.told.unseen = true;
@@ -970,6 +974,7 @@ function searches(rest, line, { name, isFed }) {
   if (isRg) {
     // (these show names or numbers only)
     if (flags.some((text) => /^-[nislcwFoq]*[lcq][nislcwFoq]*$|^--(?:files|files-with-matches|files-without-match|count|count-matches|quiet|type-list|version|help)$/.test(text)) || (isFed && !names.length)) return "";
+    if (!programFile("rg")) return secretUnder(placesOf(folders, line), line);
     return line.places.map((place) => secretNamed("rg", ["--files", "--null", ...kept, "--", ...folders.map((folder) => folder.replace(/^~(?=\/|$)/, homedir()))], place, line)).find(Boolean) ?? "";
   }
   const patterns = (kind) => flags.filter((text) => text.startsWith(kind)).map((text) => text.slice(kind.length));

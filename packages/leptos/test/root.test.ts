@@ -10,12 +10,15 @@ const work = realpathSync(mkdtempSync(join(tmpdir(), "leptos-code-root-")))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 const TAG = `leptos-code-root-test-${process.pid}`
 
+// (what setsid --wait does, for a Mac, which has none: there Leptos Code itself turns sudo down)
+const SETSID = `[ "$1" = --wait ] && shift
+exec perl -MPOSIX -e '$pid = fork; if (!$pid) { setsid; exec @ARGV; exit 127 } $SIG{TERM} = "IGNORE"; waitpid $pid, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' "$@"`
 let made = 0
 // (pkexec empties the environment and starts in root's home)
 function pathWith(script = 'cd /; exec env -i PATH=/usr/bin:/bin HOME=/nowhere "$@"') {
   const folder = join(work, `bin-${++made}`)
   mkdirSync(folder)
-  for (const [name, text] of Object.entries({ pkexec: script, sudo: "exit 99" })) {
+  for (const [name, text] of Object.entries({ pkexec: script, sudo: "exit 99", ...(!Bun.which("setsid") && { setsid: SETSID }) })) {
     writeFileSync(join(folder, name), `#!/bin/sh\n${text}\n`)
     chmodSync(join(folder, name), 0o755)
   }

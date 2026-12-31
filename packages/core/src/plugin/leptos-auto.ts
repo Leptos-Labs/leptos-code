@@ -3,6 +3,7 @@ export * as LeptosAutoPlugin from "./leptos-auto.js"
 import { Auto } from "@leptos/code"
 import { define } from "@opencode/plugin/effect/plugin"
 import { Effect } from "effect"
+import { RipgrepBinary } from "../ripgrep/binary.js"
 import { Session } from "../session.js"
 import type { SessionMessage } from "../session/message.js"
 import { originKey } from "../tool/plugin/cross-session.js"
@@ -17,6 +18,11 @@ export const Plugin = define({
   id: "leptos.auto",
   effect: Effect.fn(function* (ctx) {
     const sessions = yield* Session.Service
+    const ripgrep = yield* RipgrepBinary.Service
+    yield* ripgrep.installed.pipe(
+      Effect.map((file) => Auto.bringRg(file)),
+      Effect.forkScoped,
+    )
     const said = Effect.fn("LeptosAuto.said")(function* (sessionID: Session.ID) {
       const typed: string[] = []
       let cursor: SessionMessage.ID | undefined

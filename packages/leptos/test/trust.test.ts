@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Trust } from "../src/trust.js"
@@ -7,7 +7,7 @@ import { Trust } from "../src/trust.js"
 const made: string[] = []
 afterEach(() => made.splice(0).forEach((folder) => rmSync(folder, { recursive: true, force: true })))
 function place() {
-  const top = mkdtempSync(join(tmpdir(), "leptos-trust-"))
+  const top = realpathSync.native(mkdtempSync(join(tmpdir(), "leptos-trust-")))
   made.push(top)
   const [data, home, repo] = ["data", "home", "home/repo"].map((name) => join(top, name))
   mkdirSync(join(repo, "sub"), { recursive: true })

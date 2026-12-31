@@ -183,12 +183,13 @@ describe("build", () => {
     )
   })
   test("outside the project: reading asks for the folder, an edit every time", async () => {
-    const read = await asks("external_directory", { resources: ["/etc/*"], tool: "read" })
-    expect([read.effect, read.once, read.message]).toEqual(["ask", undefined, "outside the project folder: /etc"])
+    const away = join(home, "elsewhere")
+    const read = await asks("external_directory", { resources: [`${away}/*`], tool: "read" })
+    expect([read.effect, read.once, read.message]).toEqual(["ask", undefined, `outside the project folder: ${away}`])
     // (one question for one edit)
-    expect((await asks("external_directory", { resources: ["/etc/*"], tool: "edit" })).effect).toBe("allow")
-    const edit = await file("edit", "/etc/hosts", { saved: true })
-    expect([edit.effect, edit.once, edit.message]).toEqual(["ask", true, "outside the project folder: /etc/hosts"])
+    expect((await asks("external_directory", { resources: [`${away}/*`], tool: "edit" })).effect).toBe("allow")
+    const edit = await file("edit", join(away, "hosts"), { saved: true })
+    expect([edit.effect, edit.once, edit.message]).toEqual(["ask", true, `outside the project folder: ${join(away, "hosts")}`])
   })
   test("what an earlier 'always' covers", async () => {
     expect((await file("edit", "a.txt", { saved: true })).effect).toBe("allow")

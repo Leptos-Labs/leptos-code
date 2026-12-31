@@ -1,8 +1,8 @@
 /* The few helpers that the rules of the Leptos CLI take from the rest of it (cli/answer.js, files.js, code-search.js,
    server/harness.js). The rules themselves are its files, unchanged but for code-paths.js: fix them there first. */
-import { readlinkSync, realpathSync } from "node:fs";
+import { existsSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 
 export const ends = (text, max) => (text.length <= max ? text
   : `${text.slice(0, Math.ceil(max * 0.65))}\n…(${text.length - max} of ${text.length} characters left out here)…\n${text.slice(-Math.floor(max * 0.35))}`);
@@ -42,3 +42,11 @@ const xdg = (name, folder) => join(process.env[name] || join(homedir(), folder),
 // Leptos Code's own folders: its settings, the password of its server, its sessions, and what commands printed.
 export const ownFolders = () => [xdg("XDG_CONFIG_HOME", ".config"), xdg("XDG_STATE_HOME", ".local/state"), xdg("XDG_DATA_HOME", ".local/share")];
 export const printedFolders = () => ["shell", "tool-output"].map((name) => join(xdg("XDG_DATA_HOME", ".local/share"), name));
+
+// OpenCode gives every command an rg of its own when the computer has none: then the rules have to ask that one.
+let broughtRg;
+export const bringRg = (file) => { broughtRg = file; };
+// In full: Windows looks in the folder a program starts in first, also when that is a project with an rg.exe in it.
+export const programFile = (name) => (process.env.PATH ?? "").split(delimiter).filter(isAbsolute)
+  .map((folder) => join(folder, process.platform === "win32" ? `${name}.exe` : name)).find((file) => existsSync(file))
+  ?? (name === "rg" ? broughtRg : undefined);

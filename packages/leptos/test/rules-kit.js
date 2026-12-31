@@ -7,7 +7,13 @@ import { dirname, join } from "node:path";
 import { staysOld } from "../src/auto/auto-places.js";
 import { commandKey } from "../src/auto/code-keys.js";
 import { locate } from "../src/auto/code-paths.js";
+import { bringRg } from "../src/auto/kit.js";
 import { Root } from "../src/auto/root.ts";
+import { resolveRipgrep } from "../../cli/script/ripgrep.ts";
+
+// (a computer without an rg of its own has the one that Leptos Code brings along)
+export const shippedRg = (await resolveRipgrep({ os: process.platform, arch: process.arch }))?.path;
+bringRg(shippedRg);
 
 // (not in the temp folder: auto mode has other rules for that one)
 export const work = realpathSync(mkdtempSync("/var/tmp/leptos-code-rules-"));

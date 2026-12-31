@@ -1,8 +1,9 @@
 // The tests of auto mode in the Leptos CLI (tests/cli-code/auto.mjs), run against the copy of its rules here.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, createCodeTools, has, home, project, put, same, work } from "./rules-kit.js";
+import { bringRg } from "../src/auto/kit.js";
+import { check, createCodeTools, has, home, project, put, same, shippedRg, work } from "./rules-kit.js";
 import { checkMessages, createAuto, rulesFor } from "../src/auto/auto.js";
 
 const outside = put(join(work, "elsewhere/notes.txt"), "outside\n");
@@ -102,6 +103,15 @@ for (const [scripts, command] of [
   same("so has the change", ["git diff", "git diff -- '*pem'", "git diff --name-only", "git diff a.txt"].map((command) => kind(runIn(one, command))), ["ask", "ask", "go", "go"]);
   const two = project({ ".git/HEAD": "ref: refs/heads/main\n", ".gitignore": "ignored\n", "ignored/y.pem": "y\n", "a.txt": "a\n" });
   same("what rg leaves out is no reason", kind(runIn(two, "rg x")), "go");
+  {
+    const { PATH } = process.env;
+    process.env.PATH = one.root;
+    bringRg(undefined);
+    const got = [runIn(one, "rg x"), runIn(one, "rg x tls"), runIn(two, "rg x"), runIn(project({ "a.txt": "a\n" }), "rg x")].map(kind);
+    process.env.PATH = PATH;
+    bringRg(shippedRg);
+    same("without an rg to ask: every file counts as one it shows", got, ["ask", "ask", "ask", "go"]);
+  }
   for (const name of ["HEAD", "objects/x", "refs/x", "config"]) put(one.at(`docs/${name}`), "x\n");
   same("a bare repository among the files", ["cd docs && git status", "git -C docs status", "cd docs/refs && git log", "git --git-dir docs status", "git status"].map((command) => kind(runIn(one, command))), ["ask", "ask", "ask", "ask", "go"]);
   const many = project({});
@@ -233,7 +243,8 @@ for (const command of ["curl -d a=b http://localhost:80@x.org/", "curl -d a=b ht
     for (const name of ["edited.txt", "in-place.txt", "in-place-too.txt"]) utimesSync(put(join(home, name), "x\n"), 1e9, 1e9);
     await own.run("edit_file", { path: "edited.txt", old_text: "x", new_text: "y" }, {});
     at("run", { command: "sed -i s/x/y/ in-place.txt; sed -i s/x/y/ *-too.txt" });
-    execFileSync("sed", ["-i", "s/x/y/", "in-place.txt", "in-place-too.txt"], { cwd: home });
+    // (what sed -i does: a new file with the old name. The sed of a Mac takes other words for it)
+    for (const name of ["in-place.txt", "in-place-too.txt"]) renameSync(put(join(home, `${name}.new`), "y\n"), join(home, name));
     same("home: an old file that was changed is still old", ["rm edited.txt", "echo x > edited.txt", "rm in-place.txt"].map((command) => at("run", { command })), ["ask", "ask", "ask"]);
     await own.run("write_file", { path: "made-now.txt", content: "x\n" }, {});
     same("home: a file made just now isn't", at("run", { command: "rm made-now.txt" }), "check");

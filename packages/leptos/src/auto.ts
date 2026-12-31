@@ -10,9 +10,12 @@ import { staysOld } from "./auto/auto-places.js"
 import { isPrinted, locate } from "./auto/code-paths.js"
 import { Decide } from "./auto/decide.js"
 import { Root } from "./auto/root.js"
+import { bringRg } from "./auto/kit.js"
 import { Mode } from "./mode.js"
 import { Secrets } from "./secrets.js"
 import { Ultra } from "./ultra.js"
+
+export { bringRg }
 
 const CHECK_MODEL = "check-model"
 const MOST_KEPT = 300
