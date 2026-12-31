@@ -465,7 +465,9 @@ export const make = Effect.gen(function* () {
         : undefined
       : target
     if (!expanded) return undefined
-    return rules.resolve(location.directory, expanded)
+    const resolved = rules.resolve(location.directory, expanded)
+    // Windows signs in to another computer (`\\server\share`) to look at it, also when the call that named it was refused.
+    return rules === path.win32 && resolved.startsWith("\\\\") ? undefined : resolved
   })
 
   const candidateDirectory = Effect.fnUntraced(function* (candidate: Candidate, home: string | undefined) {

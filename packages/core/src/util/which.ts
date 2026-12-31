@@ -5,13 +5,23 @@ import { existsSync, lstatSync } from "fs"
 export function which(cmd: string, env?: NodeJS.ProcessEnv, bin?: string) {
   const base = env?.PATH ?? env?.Path ?? process.env.PATH ?? process.env.Path ?? ""
   const full = base && bin ? base + path.delimiter + bin : base || bin
-  return (
-    whichPkg.sync(cmd, {
-      nothrow: true,
-      path: full,
-      pathExt: env?.PATHEXT ?? env?.PathExt ?? process.env.PATHEXT ?? process.env.PathExt,
-    }) ?? appExecutionAlias(cmd, full)
-  )
+  const found = whichPkg.sync(cmd, {
+    all: true,
+    nothrow: true,
+    path: full,
+    pathExt: env?.PATHEXT ?? env?.PathExt ?? process.env.PATHEXT ?? process.env.PathExt,
+  })
+  return found?.find((file) => isOnPath(file, cmd, full)) ?? appExecutionAlias(cmd, full)
+}
+
+// On Windows the package looks in the working directory first: a project's own git.exe would run without a question.
+function isOnPath(file: string, cmd: string, search: string | undefined) {
+  if (process.platform !== "win32" || path.win32.dirname(cmd) !== ".") return true
+  const directory = path.dirname(file).toLowerCase()
+  return (search ?? "")
+    .split(path.delimiter)
+    .map((item) => item.replace(/^"(.*)"$/, "$1"))
+    .some((item) => path.isAbsolute(item) && path.resolve(item).toLowerCase() === directory)
 }
 
 // Microsoft Store apps, such as PowerShell 7, put app execution aliases in WindowsApps on PATH. They launch like

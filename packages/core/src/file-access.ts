@@ -283,8 +283,10 @@ const layer = Layer.effect(
         } satisfies Target
       }
       // Never wake a cold/lazy sandbox Location just to stat the approval boundary before permission is granted.
+      // Nor look at another computer (`\\server\share`): Windows sends it the user's sign-in for that.
       const ready =
         environment.available &&
+        !(rules === path.win32 && absolute.startsWith("\\\\")) &&
         (environment.local || (yield* environments.availability(environment.id))._tag === "Ready")
       return {
         absolute,
