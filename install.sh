@@ -14,7 +14,8 @@ main() {
   case $(uname -s) in
     Linux) os=linux;;
     Darwin) os=darwin;;
-    *) die "there is no build for $(uname -s), only for Linux and macOS";;
+    MINGW*|MSYS*|CYGWIN*) die "this one is for Linux and macOS. On Windows, run install.ps1 in PowerShell: https://github.com/Leptos-Labs/leptos-code#install";;
+    *) die "there is no build for $(uname -s), only for Linux, macOS and Windows";;
   esac
   case $(uname -m) in
     x86_64|amd64) arch=x64;;

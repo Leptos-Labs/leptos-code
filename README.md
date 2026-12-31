@@ -12,9 +12,23 @@ Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0
 
 ## Install
 
-The line above puts one program, `leptos-code`, in `~/.local/bin`, for Linux (glibc) and macOS, on x64 and arm64. Run it again to update. There is no build for Windows; in WSL it is a Linux program like any other.
+The line above puts one program, `leptos-code`, in `~/.local/bin`. Run it again to update. That address leads to [install.sh](install.sh) in this repository. On Windows, download [install.ps1](install.ps1) and run it in Windows PowerShell; it puts `leptos-code.exe` in `.local\bin` in your user folder:
 
-That address leads to [install.sh](install.sh) in this repository. The script checks the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases). The programs are built by [GitHub Actions](.github/workflows/release.yml) from the source of that version.
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Both check the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases), start it once, and install nothing when either goes wrong. They need no administrator rights and don't change your PATH: they say what to add. A system that a release has no program for can't be installed yet; v0.1.0 has only Linux on x64.
+
+[GitHub Actions](.github/workflows/release.yml) builds the programs from the source of that version. Before a release each one is tested, installed and started on a machine of its kind:
+
+| | Tested on |
+| --- | --- |
+| Linux (glibc), x64 and arm64 | Ubuntu 26.04 (x64) and 24.04 (arm64) |
+| macOS, arm64 and x64 | macOS 26 (arm64) and 15 (x64) |
+| Windows, x64 | Windows Server 2025, in Windows PowerShell 5.1, PowerShell 7 and Git Bash |
+
+Not tested: other Linux distributions, WSL, Windows 10 and 11 themselves, and how the screen looks in Windows Terminal. There is no build for Windows on arm64 or for Linux with musl, like Alpine.
 
 ```bash
 leptos-code                            # in the folder of your project; /login asks where your models come from
@@ -29,7 +43,7 @@ leptos-code login anthropic            # asks for your own API key
 
 If you already signed in with `leptos login`, that is enough: both use `~/.config/leptos/config`.
 
-To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code`, `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
+To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code` (`leptos-code.exe` on Windows), `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
 
 ## Your own API key
 
@@ -49,7 +63,7 @@ Everything works with it except `/rc`, which needs the website of a Leptos.
 ## What was added
 
 - **Auto mode** (`/auto`, or `leptos-code run --auto`): a check by a model decides what can go ahead, so you are asked much less. It still asks for what is hard to undo, leaves your computer or touches secrets. `/auto model` picks the model that checks.
-- **It asks better in Build.** Looking around in the project is free. Changing files, running programs and files that may hold passwords or keys are asked about. Commands as administrator ask every time and open the password window of your system.
+- **It asks better in Build.** Looking around in the project is free. Changing files, running programs and files that may hold passwords or keys are asked about. On Linux, commands as administrator ask every time and open the password window of your system (with `pkexec`); elsewhere they are turned down.
 - **Trust.** The settings of a folder (`opencode.json`, `.opencode`) can start programs. They are left out until you said that you trust the folder; `/trust` asks again. They can make the rules for permission stricter, never looser.
 - **`/rc`** puts the session on the website of your Leptos, under Code: read along, send messages and answer questions from any device. The website can stop auto mode and never start it.
 - **Ultracode** (`/ultracode`, or the word in a message): more thinking, helpers side by side, and two helpers that check the changes before it is done.
@@ -57,6 +71,15 @@ Everything works with it except `/rc`, which needs the website of a Leptos.
 - **Documents**: the text in Word, Excel, PowerPoint, OpenDocument and PDF files (PDF needs `pdftotext`).
 - **Plugins for Claude Code and Cursor** (`/plugin`): their skills, commands, helpers and MCP servers. Hooks never run, and MCP servers start only after you turned them on.
 - Known keys and passwords are taken out of what commands print before a model sees it.
+
+## On Windows
+
+- Commands run in PowerShell 7, else in Windows PowerShell 5.1. When `SHELL` is the path of Git Bash's `bash.exe`, they run there.
+- **You are asked about every command**, in Build and in auto mode: the rules that let some go by themselves are for bash. "Allow always" covers only commands of plain words, without `$`, quotes, `*`, `|` or `\`, and doesn't count in auto mode.
+- Files on another computer (`\\server\share`) aren't opened, because Windows signs in to that computer to do so. A command that names one is asked about first.
+- Commands as administrator are turned down: do those yourself, in a terminal that you opened as administrator.
+- A `git.exe` or `pwsh.exe` that lies in the project itself is never the one that is started.
+- The program isn't signed, so Windows or a virus scanner may warn about it.
 
 ## Settings
 
