@@ -86,6 +86,24 @@ try {
     $got = Install $one $null
     Check "$(Split-Path -Leaf $one), as an update: the one that was there stays" ($got.code -ne 0 -and (Get-FileHash -LiteralPath $program).Hash -eq $hash -and (Inside $bin) -eq 'leptos-code.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
   }
+  # What a virus scanner does: the new program is open for some seconds, and can't be moved meanwhile.
+  $scanner = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(@"
+for (`$until = (Get-Date).AddSeconds(60); (Get-Date) -lt `$until; Start-Sleep -Milliseconds 5) {
+  foreach (`$folder in [IO.Directory]::GetDirectories('$bin', '.leptos-code.*')) {
+    try { `$open = [IO.File]::Open("`$folder\leptos-code.exe", 'Open', 'Read', 'Read') } catch { continue }
+    Start-Sleep 7
+    `$stuck = try { [IO.File]::Move("`$folder\leptos-code.exe", "`$folder\moved.exe"); 'no' } catch { 'yes' }
+    `$open.Dispose()
+    [IO.File]::WriteAllText('$home1\scanned', `$stuck)
+    exit
+  }
+}
+"@)))
+  Start-Sleep 2
+  $got = Install $Out $null
+  $scanner.WaitForExit()
+  $held = if (Test-Path "$home1\scanned") { [IO.File]::ReadAllText("$home1\scanned") }
+  Check 'a virus scanner that has the new program open: it waits for that' ($held -eq 'yes' -and $got.code -eq 0 -and (Inside $bin) -eq 'leptos-code.exe') "held: $held, $($got.code) $($got.said) [$(Inside $bin)]"
   $running = New-Object Diagnostics.Process
   $running.StartInfo = New-Object Diagnostics.ProcessStartInfo $program, 'acp' -Property @{ UseShellExecute = $false; RedirectStandardInput = $true; RedirectStandardOutput = $true; RedirectStandardError = $true }
   $running.Start() | Out-Null

@@ -70,7 +70,7 @@ async function run(calls: readonly Case[], { auto, env = {} }: { auto: boolean; 
   })
   let out = ""
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding("utf8").on("data", (some) => (out += some))
-  await new Promise((done) => child.on("close", done))
+  await new Promise((done, fail) => child.on("close", done).on("error", fail))
   model.stop()
   return { out: out.replace(/\x1b\[[\d;]*m/g, ""), results: model.results, checks: model.checks }
 }

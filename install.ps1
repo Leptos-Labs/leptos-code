@@ -5,6 +5,13 @@
 & {
   $ErrorActionPreference = 'Stop'
   function Stop-Install($why) { throw "leptos-code: $why" }
+  # (a virus scanner has a program open for a moment after it was written or started)
+  function Move-Program($path, $to) {
+    for ($tries = 1; ; $tries++) {
+      try { [IO.File]::Move($path, $to); return } catch { if ($tries -ge 60) { throw } }
+      Start-Sleep -Milliseconds 250
+    }
+  }
 
   $from = if ($env:LEPTOS_CODE_FROM) { $env:LEPTOS_CODE_FROM.TrimEnd('/') } else { 'https://github.com/Leptos-Labs/leptos-code/releases/latest/download' }
   $bin = if ($env:LEPTOS_CODE_BIN) { [IO.Path]::GetFullPath($env:LEPTOS_CODE_BIN) } else { [IO.Path]::Combine($env:USERPROFILE, '.local', 'bin') }
@@ -44,11 +51,11 @@
     foreach ($old in [IO.Directory]::GetFiles($bin, '.leptos-code-old-*.exe')) { try { [IO.File]::Delete($old) } catch {} }
     $old = [IO.Path]::Combine($bin, '.leptos-code-old-' + [Guid]::NewGuid().ToString('N') + '.exe')
     $isUpdate = [IO.File]::Exists($program)
-    if ($isUpdate) { [IO.File]::Move($program, $old) }
-    try { [IO.File]::Move($new, $program) }
+    if ($isUpdate) { Move-Program $program $old }
+    try { Move-Program $new $program }
     catch {
-      if ($isUpdate) { [IO.File]::Move($old, $program) }
-      throw
+      if ($isUpdate) { Move-Program $old $program }
+      Stop-Install "another program has the download open, so nothing was installed. Try again in a moment"
     }
     if ($isUpdate) { try { [IO.File]::Delete($old) } catch {} }
   } finally {
