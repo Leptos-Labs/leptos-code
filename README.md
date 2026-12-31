@@ -3,7 +3,11 @@
 A coding agent in your terminal. It uses the models of your own Leptos server, or of a provider that you have an API key for.
 
 ```bash
-curl -fsSL https://leptos.nl/install.sh | bash
+curl -fsSL https://leptos.nl/install.sh | bash                    # Linux and macOS
+```
+
+```powershell
+powershell -c "irm https://leptos.nl/install.ps1 | iex"           # Windows, in CMD or PowerShell
 ```
 
 Leptos is a self-hosted AI chat app. It isn't public yet; without an account on somebody's Leptos, use your own API key. It has nothing to do with [the web framework for Rust](https://leptos.dev) of the same name.
@@ -12,11 +16,7 @@ Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0
 
 ## Install
 
-The line above puts one program, `leptos-code`, in `~/.local/bin`. Run it again to update. That address leads to [install.sh](install.sh) in this repository. On Windows, download [install.ps1](install.ps1) and run it in Windows PowerShell; it puts `leptos-code.exe` in `.local\bin` in your user folder:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
+The line above puts one program in `~/.local/bin`: `leptos-code`, or `leptos-code.exe` on Windows. Run it again to update. Those addresses lead to [install.sh](install.sh) and [install.ps1](install.ps1) in this repository.
 
 Both check the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases), start it once, and install nothing when either goes wrong. They need no administrator rights and don't change your PATH: they say what to add. A system that a release has no program for can't be installed yet; v0.1.0 has only Linux on x64.
 
@@ -26,9 +26,9 @@ Both check the download against the checksums of the [release](https://github.co
 | --- | --- |
 | Linux (glibc), x64 and arm64 | Ubuntu 26.04 (x64) and 24.04 (arm64) |
 | macOS, arm64 and x64 | macOS 26 (arm64) and 15 (x64) |
-| Windows, x64 | Windows Server 2025, in Windows PowerShell 5.1, PowerShell 7 and Git Bash |
+| Windows, x64 | Windows Server 2025, in Windows PowerShell 5.1, PowerShell 7 and Git Bash. Once by hand on Windows 11, in Windows Terminal |
 
-Not tested: other Linux distributions, WSL, Windows 10 and 11 themselves, and how the screen looks in Windows Terminal. There is no build for Windows on arm64 or for Linux with musl, like Alpine.
+Not tested: other Linux distributions, WSL and Windows 10. There is no build for Windows on arm64 or for Linux with musl, like Alpine.
 
 ```bash
 leptos-code                            # in the folder of your project; /login asks where your models come from

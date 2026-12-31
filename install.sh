@@ -14,7 +14,7 @@ main() {
   case $(uname -s) in
     Linux) os=linux;;
     Darwin) os=darwin;;
-    MINGW*|MSYS*|CYGWIN*) die "this one is for Linux and macOS. On Windows, run install.ps1 in PowerShell: https://github.com/Leptos-Labs/leptos-code#install";;
+    MINGW*|MSYS*|CYGWIN*) die "this one is for Linux and macOS. On Windows, paste this in PowerShell: irm https://leptos.nl/install.ps1 | iex";;
     *) die "there is no build for $(uname -s), only for Linux, macOS and Windows";;
   esac
   case $(uname -m) in
