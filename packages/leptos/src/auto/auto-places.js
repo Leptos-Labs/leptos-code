@@ -3,7 +3,8 @@
 import { lstatSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join, relative, sep } from "node:path";
-import { isWithin, locate } from "./code-paths.js";
+import { isOfPrograms, isWithin, locate } from "./code-paths.js";
+import { isWindows } from "./kit.js";
 
 const realOf = (path) => locate("/", path).real;
 export const homeFolder = () => realOf(homedir());
@@ -12,7 +13,7 @@ export const homeFolder = () => realOf(homedir());
 const OF_PROGRAMS = /^(?:\.|(?:ssh|gpg|tmux|screen|pulse|dbus|systemd|snap)[-._])/i;
 export function isTemp(real) {
   if (isWithin(homeFolder(), real)) return false;
-  return ["/tmp", tmpdir()].map(realOf).some((temp) => temp !== "/" && real !== temp && isWithin(temp, real) && !OF_PROGRAMS.test(relative(temp, real)));
+  return [...(isWindows ? [] : ["/tmp"]), tmpdir()].map(realOf).some((temp) => temp !== "/" && real !== temp && isWithin(temp, real) && !OF_PROGRAMS.test(relative(temp, real)));
 }
 
 // (a file that is written again is often a new one for the disk: these are still a person's old work)
@@ -48,7 +49,8 @@ export function homePlace(real) {
   if (!isWithin(home, real)) return "";
   const parts = relative(home, real).split(sep);
   const [first] = parts;
-  if (!first.startsWith(".")) return "";
+  if (!isOfPrograms(first)) return "";
+  if (!first.startsWith(".")) return "own";
   if (OWN.has(first.toLowerCase()) || LIKE_KEYS.test(first) || parts.some((part) => KEEPS_KEYS.test(part)) || !isFolder(join(home, first))) return "own";
   const isStarted = (process.env.PATH ?? "").split(delimiter).some((folder) => folder && isWithin(join(home, first), realOf(folder)));
   return isStarted ? "own" : "app";

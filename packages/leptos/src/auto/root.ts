@@ -2,6 +2,7 @@ export * as Root from "./root.js"
 
 import { accessSync, constants } from "node:fs"
 import { join } from "node:path"
+import { isWindows } from "./kit.js"
 
 const PROGRAMS = "sudo|doas|pkexec|run0|su"
 const HERE_DOCUMENT = /<<-?[ \t]*(["']?)(\w+)\1([^\n]*)\n(?:[^]*?\n)?[ \t]*\2(?=\n|$)/g
@@ -53,6 +54,7 @@ const hasProgram = (name: string, path: string) =>
 export function refusal(command: string, path = process.env.PATH ?? "") {
   const by = becomesRoot(command)
   if (!by) return
+  if (isWindows) return `${by} can't ask for a password here. What needs an administrator the user does themselves, in a terminal that they opened as administrator`
   if (!["pkexec", "setsid"].every((name) => hasProgram(name, path)))
     return `${by} can't ask for a password here, and pkexec isn't installed, so there is no window to ask for it in. The user can run it themselves, with sudo in a terminal`
   if (commandOf(command) !== undefined) return
@@ -82,7 +84,7 @@ const NO_ROOT = "(root was not to be had, so nothing ran. The user can run it th
  */
 export function withPkexec(command: string) {
   const rest = commandOf(command)
-  if (rest === undefined) return command
+  if (rest === undefined || isWindows) return command
   return `( sleep 99999999 & echo "$!"; sleep 99999999 & echo "$!"; wait ) | {
 read -r life; read -r waits
 trap 'kill "$root" 2>/dev/null; exit 143' TERM INT HUP

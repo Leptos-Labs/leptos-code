@@ -49,6 +49,8 @@ const EMPTY: Contents = { skills: [], commands: [], helpers: [], servers: [], sk
 const idOf = (name: string) => name.toLowerCase()
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 const oneShortLine = (text: string, most = 300) => cutTo(onOneLine(text), most)
+// (a problem names the file by its place in the plugin)
+const inPlugin = (what: string) => what.split(/[\\/]files[\\/]/).at(-1)
 const says = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const namesIn = (folder: string) => {
   try {
@@ -97,8 +99,8 @@ function told(found: Found, got: Unpacked, read: ReturnType<typeof readPlugin>, 
   const commit = found.place.commit ? "the one its catalog names" : "the newest now"
   const problems = [
     ...missing,
-    ...skipped.map(({ what, why }) => `${what.split("/files/").at(-1)}: ${why}`),
-    ...(got.left.length ? [`${plural(got.left.length, "link")} or special files left out, because they lead out of the plugin or nowhere: ${got.left.slice(0, 3).join(", ")}`] : []),
+    ...skipped.map(({ what, why }) => `${inPlugin(what)}: ${why}`),
+    ...(got.left.length ? [`${plural(got.left.length, "link")} or special files left out, because they lead out of the plugin or nowhere, or can't be made here: ${got.left.slice(0, 3).join(", ")}`] : []),
   ]
   return [
     [record.name, version, about].filter(Boolean).join(" · "),
@@ -233,7 +235,7 @@ export function createStore({ folder: root, home }: { folder: string; home: stri
       const missing = notUsed(files, read.manifest, found.entry)
       const { skills, commands, helpers, servers, skipped } = read.contents
       if (![skills, commands, helpers, servers].some((list) => list.length)) {
-        const why = [...skipped.map(({ what, why: reason }) => `${what.split("/files/").at(-1)}: ${reason}`), ...missing]
+        const why = [...skipped.map(({ what, why: reason }) => `${inPlugin(what)}: ${reason}`), ...missing]
         throw new Error([`there is nothing in ${read.plugin} that Leptos Code can use.`, ...listed(why)].join("\n"))
       }
       const inside = read.isBareSkill ? `skills/${read.plugin}` : undefined

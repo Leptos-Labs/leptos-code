@@ -30,7 +30,8 @@ export const Definition = Rpc.define({
 const fileIn = (data: string) => join(data, "trusted.json")
 const real = (path: string) => {
   try {
-    return realpathSync(path)
+    // (native: on Windows and on a Mac c:\Repo and C:\repo are one folder)
+    return realpathSync.native(path)
   } catch {
     return resolve(path)
   }

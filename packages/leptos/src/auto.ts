@@ -152,7 +152,9 @@ export const plugin = Effect.fn("Leptos.auto")(function* (ctx: Context, { said, 
   yield* ctx.tool.hook("execute.before", (event) => {
     keep(tools, event.id, event.tool)
     const command = (event.input as { command?: unknown } | undefined)?.command
-    const refusal = event.tool === "shell" && typeof command === "string" ? Root.refusal(command) : undefined
+    const refusal =
+      (event.tool === "shell" && typeof command === "string" ? Root.refusal(command) : undefined) ??
+      Decide.unopened(event.tool, event.input, root)
     return refusal ? Effect.fail(new Tool.Error({ message: refusal })) : Effect.void
   })
 
@@ -161,6 +163,9 @@ export const plugin = Effect.fn("Leptos.auto")(function* (ctx: Context, { said, 
       Secrets.learn(event.env)
       delete event.env.LEPTOS_KEY
       delete event.env.LEPTOS_URL
+      // (Leptos Code set it for itself, in cli/src/index.ts: the scripts of a project may count on the usual way)
+      if (event.env.LEPTOS_HID_CURRENT_FOLDER) delete event.env.NoDefaultCurrentDirectoryInExePath
+      delete event.env.LEPTOS_HID_CURRENT_FOLDER
     }),
   )
 

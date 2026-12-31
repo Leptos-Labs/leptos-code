@@ -1,6 +1,6 @@
 /** How a tool call and a question about one read on the website. */
 import { homedir } from "node:os"
-import { isAbsolute, relative } from "node:path"
+import { isAbsolute, relative, sep } from "node:path"
 
 export interface Line {
   readonly text: string
@@ -59,7 +59,7 @@ export function short(path: string, folder: string) {
   return inside.startsWith("..") || isAbsolute(inside) ? tilde(path) : inside
 }
 export const tilde = (path: string, home = homedir()) =>
-  path === home ? "~" : path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path
+  path === home ? "~" : path.startsWith(home + sep) ? `~${path.slice(home.length)}` : path
 
 /** A unified diff without its file headers. What isn't one is shown as it is. */
 export function diffLines(patch: string): Line[] {

@@ -6,6 +6,7 @@ import { isAbsolute, join, resolve } from "node:path"
 import { dangerIn } from "./auto-rules.js"
 import { commandKey } from "./code-keys.js"
 import { isSecret, isWithin, locate, shown } from "./code-paths.js"
+import { asTyped, isWindows } from "./kit.js"
 import { Root } from "./root.js"
 
 /** One request for permission, as the server's `evaluate` hook gives it. */
@@ -37,6 +38,9 @@ const AS_ROOT = "it runs as root, so it is asked about every time"
 const LATER = "it will run later, with nobody there to ask"
 const PLAN_EDIT = "Plan mode is on: no files are changed now. Give the plan in words."
 const PLAN = "plan mode is on, and this may change something"
+const ON_WINDOWS = "it can't judge commands on Windows"
+const ELSEWHERE = "it names a folder on another computer, which gets your Windows sign-in when it is opened"
+const ENVIRONMENT = "it shows the environment"
 const outside = (path: string) => `outside the project folder: ${shown(path)}`
 
 // Nothing leaves this computer or changes on it, or it asks by itself for each thing it does.
@@ -62,8 +66,20 @@ const isNamed = (rule: Permission.Rule) => !isUniversal(rule.resource)
 // ("*.env" and "~/.ssh/*" are about secrets, "src/*" isn't, also when there is a secret in it)
 const namesSecret = (rule: Permission.Rule, root: string) =>
   [rule.resource, rule.resource.replace(/\*+/g, "")].some(
-    (pattern) => pattern !== "" && isSecret(resolve(root, pattern.replace(/^~(?=\/|$)/, homedir()))),
+    (pattern) => pattern !== "" && isSecret(resolve(root, asTyped(pattern))),
   )
+
+const OPENS = new Set([...LOOKS, ...EDITS, "shell"])
+/** Why a tool may not even look at the path it was given: some paths of Windows do harm by being looked at. */
+export function unopened(tool: string, input: unknown, root: string): string | undefined {
+  if (!isWindows || !OPENS.has(tool)) return
+  const { path, workdir } = Object(input) as { path?: unknown; workdir?: unknown }
+  try {
+    for (const one of [path, workdir]) if (typeof one === "string") locate(root, one)
+  } catch (error) {
+    return (error as Error).message
+  }
+}
 
 /** What the user's own rules make of it: the strictest of all resources. */
 export function ownOf({ own = [], resources, effect }: Asked): "allow" | "ask" | "named ask" | undefined {
@@ -85,9 +101,17 @@ export function fromRoot(asked: Asked, root: string) {
 const TELLS_SECRET = /may hold passwords or keys|shows the environment/
 /** Why a command would show a secret, or "". */
 export function secretIn(command: string, root: string) {
-  const { why } = dangerIn(command, root)
-  return TELLS_SECRET.test(why) ? why : ""
+  // (a \ is part of a path in PowerShell, and means nothing to Git Bash. $env:X is $X)
+  const readings = isWindows ? [command, command.replaceAll("\\", "/").replace(/(\$\{?)env:/gi, "$1")] : [command]
+  return readings.map((one) => dangerIn(one, root).why).find((why) => TELLS_SECRET.test(why)) ?? ""
 }
+/** What only Windows has, for a command in PowerShell or Git Bash: the rules are for bash. */
+function everyTimeOnWindows(command: string) {
+  if (/(?:^|[^:\w\\/]|::)(?:\\\\|\/\/)[^\\/\s]/.test(command)) return ELSEWHERE
+  if (/(?<!\$\{?)\benv:|\bGetEnvironmentVariable/i.test(command)) return ENVIRONMENT
+}
+// Words that every shell of Windows reads in the same way.
+const isPlain = (command: string) => /^[\w\s./:=@+-]*$/.test(command) && !/(?:^|\s)@/.test(command)
 // (upstream saves "git log *" for `git log > file` too)
 const writesFile = (command: string) =>
   />/.test(
@@ -116,6 +140,8 @@ export function always(asked: Asked, root: string, isPlan: boolean): Verdict | u
   if (asked.action === "shell") {
     const command = commandOf(asked)
     if (Root.becomesRoot(command)) return ask(AS_ROOT, true)
+    const why = isWindows && everyTimeOnWindows(command)
+    if (why) return ask(why, true)
     const secret = secretIn(fromRoot(asked, root), root)
     if (secret) return ask(`it ${secret}`.replace(/^it (?=["“'])/, ""), true)
   }
@@ -136,7 +162,7 @@ export function always(asked: Asked, root: string, isPlan: boolean): Verdict | u
 /** Whether an earlier "Allow always" goes for this: it was for commands, and for the plain files of the project. */
 function isCovered(asked: Asked, root: string) {
   if (!asked.saved) return false
-  if (asked.action === "shell") return !writesFile(commandOf(asked))
+  if (asked.action === "shell") return !writesFile(commandOf(asked)) && (!isWindows || isPlain(commandOf(asked)))
   return (
     asked.action !== "edit" ||
     pathsOf(asked, root)
@@ -150,7 +176,7 @@ export function build(asked: Asked, root: string, isPlan = false): Verdict {
   const fixed = always(asked, root, isPlan)
   if (fixed) return fixed
   const own = ownOf(asked)
-  const isLook = asked.action === "shell" && commandKey(fromRoot(asked, root), root).looks
+  const isLook = asked.action === "shell" && !isWindows && commandKey(fromRoot(asked, root), root).looks
   if (own === "ask" || own === "named ask") return ask()
   if (
     isPlan &&
@@ -247,6 +273,7 @@ export function callsOf(asked: Asked, root: string): Call[] {
 export function auto(asked: Asked, root: string): Verdict | undefined {
   const fixed = always(asked, root, false)
   if (fixed) return fixed
+  if (isWindows && asked.action === "shell") return ask(ON_WINDOWS, true)
   const own = ownOf(asked)
   if (own === "named ask") return ask("your own settings say to ask")
   if (own === "allow") return ALLOW

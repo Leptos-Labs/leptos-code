@@ -1,5 +1,6 @@
 /* The few helpers that the rules of the Leptos CLI take from the rest of it (cli/answer.js, files.js, code-search.js,
-   server/harness.js). The rules themselves are its files, unchanged but for code-paths.js: fix them there first. */
+   server/harness.js). The rules themselves are its files, changed as little as can be: fix them there first. What differs is code-paths.js, and
+   that commands here can have an rg that the computer doesn't. */
 import { existsSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
@@ -23,6 +24,16 @@ const escaped = (c) => {
 };
 export const plain = (text) => clean(text).replace(HIDDEN, escaped);
 
+export const isWindows = process.platform === "win32";
+const HOME = isWindows ? /^~(?=[\\/]|$)/ : /^~(?=\/|$)/;
+// A path as it was typed → one for the disk. On Windows OpenCode's tools take /c/Users for C:\Users, as Git Bash does,
+// and Windows itself doesn't see the dots and spaces at the end of a name: ".env." is .env.
+export function asTyped(path) {
+  if (!isWindows) return path.replace(HOME, () => homedir());
+  return path.replace(/^\/(?:cygdrive\/|mnt\/)?([a-z]):?(?=[\\/]|$)/i, (_, drive) => `${drive.toUpperCase()}:/`).replace(HOME, () => homedir())
+    .replace(/(?<=[^\\/. ])[. ]+(?=[\\/]|$)/g, "");
+}
+
 export const hasGlob = (path) => /[*?[{]/.test(path);
 
 export function configFile(env = process.env) {
@@ -32,7 +43,7 @@ export function configFile(env = process.env) {
 
 const targetOfBrokenLink = (path) => resolve(dirname(path), readlinkSync(path));
 export function fileBehind(path) {
-  for (const follow of [realpathSync, targetOfBrokenLink]) {
+  for (const follow of [isWindows ? realpathSync.native : realpathSync, targetOfBrokenLink]) {
     try { return follow(path); } catch {}
   }
   return path;
@@ -48,5 +59,5 @@ let broughtRg;
 export const bringRg = (file) => { broughtRg = file; };
 // In full: Windows looks in the folder a program starts in first, also when that is a project with an rg.exe in it.
 export const programFile = (name) => (process.env.PATH ?? "").split(delimiter).filter(isAbsolute)
-  .map((folder) => join(folder, process.platform === "win32" ? `${name}.exe` : name)).find((file) => existsSync(file))
+  .map((folder) => join(folder, isWindows ? `${name}.exe` : name)).find((file) => existsSync(file))
   ?? (name === "rg" ? broughtRg : undefined);

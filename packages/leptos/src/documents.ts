@@ -1,7 +1,11 @@
 export * as Documents from "./documents.js"
 
 import { spawn } from "node:child_process"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { inflateRawSync } from "node:zlib"
+import { isWindows, programFile } from "./auto/kit.js"
 
 // The text in a document that isn't a text file: an Office or OpenDocument file is a ZIP of XML,
 // and pdftotext reads a PDF where the computer has it.
@@ -199,9 +203,21 @@ function officeText(bytes: Buffer, kind: string) {
   }
 }
 
-function pdfText(bytes: Buffer, program: string) {
+// (the pdftotext that comes with Git for Windows reads only from a file)
+async function pdfText(bytes: Buffer, program: string) {
+  if (!isWindows) return pdfTextOf("-", bytes, program)
+  const folder = await mkdtemp(join(tmpdir(), "leptos-code-pdf-"))
+  try {
+    await writeFile(join(folder, "x.pdf"), bytes)
+    return await pdfTextOf(join(folder, "x.pdf"), bytes, program)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}
+
+function pdfTextOf(file: string, bytes: Buffer, program: string) {
   return new Promise<string>((resolve, reject) => {
-    const made = spawn(program, ["-enc", "UTF-8", "-", "-"], { timeout: PDF_MS })
+    const made = spawn(program, ["-enc", "UTF-8", file, "-"], { timeout: PDF_MS, windowsHide: true })
     const out: Buffer[] = []
     let size = 0
     let said = ""
@@ -226,13 +242,13 @@ function pdfText(bytes: Buffer, program: string) {
       if (size > MOST_UNPACKED) return reject(tooMuch())
       if (code === 0) return resolve(tidy(Buffer.concat(out).toString("utf8").replaceAll("\f", "\n")))
       const why = said.trim().split("\n")[0]
-      reject(new Unreadable(`pdftotext couldn't read it${why ? `: ${why}` : ""}`))
+      reject(new Unreadable(`pdftotext couldn't read it${why ? `: ${why}` : ` (exit code ${code})`}`))
     })
     made.stdin.end(bytes)
   })
 }
 
-export async function documentText(data: Uint8Array, kind: string, pdftotext = "pdftotext") {
+export async function documentText(data: Uint8Array, kind: string, pdftotext = programFile("pdftotext") ?? "/nowhere/pdftotext") {
   if (data.byteLength > BIGGEST_DOCUMENT) throw new Unreadable(`it is bigger than ${BIGGEST_DOCUMENT / 1e6} MB`)
   const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength)
   const text = kind === "pdf" ? await pdfText(bytes, pdftotext) : officeText(bytes, kind)

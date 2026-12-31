@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, posix, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { createGunzip } from "node:zlib";
 import { sizeText, statOf } from "./files.js";
 import { isWithin, shown, tilde } from "./files.js";
+import { asTyped, isWindows } from "../auto/kit.js";
 
 const CATALOGS = [
   { name: "anthropic", also: ["claude-plugins-official"], site: "github.com", repo: "anthropics/claude-plugins-official" },
@@ -68,12 +69,13 @@ function placeAt(address) {
 }
 
 const isAddress = (text) => /^[a-z][a-z\d+.-]*:\/\//i.test(text) || /^git@[^:/]+:/.test(text);
-const isFolder = (text) => /^(?:~|\.{1,2})?(?:\/|$)/.test(text);
+const FOLDER = isWindows ? /^(?:~|\.{1,2}|[a-z]:)?(?:[\\/]|$)/i : /^(?:~|\.{1,2})?(?:\/|$)/;
+const isFolder = (text) => FOLDER.test(text);
 
 export function readTyped(text, root = process.cwd()) {
   const typed = text.trim();
   if (!typed) throw new Error("name a plugin to add");
-  if (isFolder(typed)) return { place: { folder: resolve(root, typed.replace(/^~(?=\/|$)/, homedir())) } };
+  if (isFolder(typed)) return { place: { folder: resolve(root, asTyped(typed)) } };
   if (isAddress(typed)) return { place: placeAt(typed) };
   const [, name, , catalog = ""] = /^([\w.-]+)(@(.+))?$/.exec(typed) ?? [];
   if (name && NAME.test(name)) return { name, catalog };
@@ -199,7 +201,7 @@ async function byName({ name, catalog }, signal) {
 export async function findPlugin(typed, { root, signal }) {
   const { name, catalog, place } = readTyped(typed, root);
   if (name) return byName({ name, catalog }, signal);
-  if (place.folder) return { asked: place.folder, called: place.folder.split("/").at(-1), catalog: "", place, entry: {} };
+  if (place.folder) return { asked: place.folder, called: basename(place.folder), catalog: "", place, entry: {} };
   const asked = `${place.site === "github.com" ? "" : `https://${place.site}/`}${place.repo}${place.path && `/${place.path}`}${place.ref && `#${place.ref}`}`;
   const itself = { asked: place.site !== "github.com" && place.path ? typed.trim() : asked, called: (place.path || place.repo).split("/").at(-1), catalog: "", place, entry: {} };
   if (place.path) return itself;
@@ -220,6 +222,8 @@ function writerInto(into) {
   const pathOf = (at) => {
     counted();
     if (at.length > 1000 || at.split("/").some((part) => !part || part === "." || part === ".." || Buffer.byteLength(part) > 255) || /[\\\p{Cc}]/u.test(at)) throw new Error(`it has a file with a name that isn't allowed: ${shown(at).slice(0, 200)}`);
+    // (x.md:y would be a hidden part of x.md, and "x." is x)
+    if (isWindows && at.split("/").some((part) => /[<>:"|?*]|[. ]$/.test(part))) throw new Error(`it has a file with a name that Windows can't have: ${shown(at).slice(0, 200)}`);
     const path = join(into, at);
     try { mkdirSync(dirname(path), { recursive: true }); } catch (e) {
       throw ["EEXIST", "ENOTDIR"].includes(e.code) ? twice(at) : e;
@@ -254,13 +258,17 @@ function writerInto(into) {
       const isOut = ({ at, target }) => isAbsolute(target) || posix.normalize(posix.join(posix.dirname(at), target)).split("/")[0] === "..";
       const made = links.filter((one) => {
         if (isOut(one)) return void leaveOut(one.at);
-        try { symlinkSync(one.target, one.path); } catch (e) { throw e.code === "EEXIST" ? twice(one.at) : e; }
+        try { symlinkSync(one.target, one.path); } catch (e) {
+          // (Windows lets only an administrator or a developer make one)
+          if (isWindows && e.code === "EPERM") return void leaveOut(one.at);
+          throw e.code === "EEXIST" ? twice(one.at) : e;
+        }
         return true;
       });
       const leavesIt = ({ path }) => { try { return !isWithin(inside, realpathSync.native(path)); } catch { return true; } };
       const bad = made.filter(leavesIt);
       for (const { at, path } of bad) {
-        rmSync(path);
+        unlinkSync(path);
         leaveOut(at);
       }
       for (const one of made) if (!bad.includes(one)) rows.push(`l ${one.at} ${one.target}`);
@@ -399,7 +407,7 @@ async function fromArchive(place, into, signal) {
 
 function fromFolder({ folder }, into) {
   if (!statOf(folder)?.isDirectory()) throw new Error(`there is no folder ${tilde(folder)}`);
-  if (isWithin(realpathSync(folder), realpathSync(homedir()))) throw new Error("that is your home folder, or one above it");
+  if (isWithin(realpathSync.native(folder), realpathSync.native(homedir()))) throw new Error("that is your home folder, or one above it");
   const writer = writerInto(into);
   const walk = (inside) => {
     for (const name of readdirSync(join(folder, inside)).sort()) {

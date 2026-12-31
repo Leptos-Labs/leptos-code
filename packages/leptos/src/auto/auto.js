@@ -5,11 +5,10 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
-import { ends } from "./kit.js";
-import { plain } from "./kit.js";
+import { ends, isWindows, plain } from "./kit.js";
 import { homeFolder, homePlace, isFresh, isTemp } from "./auto-places.js";
 import { dangerIn } from "./auto-rules.js";
-import { isWithin, locate } from "./code-paths.js";
+import { isOfPrograms, isWithin, locate } from "./code-paths.js";
 
 const CHECK_MS = 90_000;
 const MOST_SAID = 6000;
@@ -46,7 +45,7 @@ const FOR_PROGRAMS = [".cargo/registry", ".cargo/git", ".rustup", ".nvm", ".pyen
 const SYSTEM = ["/proc", "/sys", "/dev", "/run", "/var/run", "/root", "/etc/shadow", "/etc/gshadow", "/etc/sudoers", "/etc/sudoers.d"];
 const OWN = "it reads your own settings or data";
 function readingOutside(path, root) {
-  const parts = path.split("/");
+  const parts = (isWindows ? path.replaceAll("\\", "/") : path).split("/");
   const glob = parts.findIndex((part) => /[*?[{]/.test(part));
   const { real, full, secret } = locate(root, glob < 0 ? path : parts.slice(0, glob).join("/") || (path.startsWith("/") ? "/" : "."));
   if (secret) return "this file may hold passwords or keys";
@@ -55,7 +54,7 @@ function readingOutside(path, root) {
     if (isWithin(one, home) || isWithin(one, locate(home, ".").real)) return "it reads through your whole home folder";
     if (SYSTEM.some((folder) => isWithin(folder, one))) return "it reads what belongs to the system";
     for (const folder of [home, locate(home, ".").real]) {
-      if (!isWithin(folder, one) || !one.slice(folder.length + 1).split(sep)[0].startsWith(".")) continue;
+      if (!isWithin(folder, one) || !isOfPrograms(one.slice(folder.length + 1).split(sep)[0])) continue;
       if (!FOR_PROGRAMS.some((known) => isWithin(join(folder, known), one)) && homePlace(real) !== "app") return OWN;
     }
   }
