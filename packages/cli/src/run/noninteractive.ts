@@ -1,4 +1,5 @@
 import { Mode } from "@leptos/code/mode"
+import { Leptos } from "@leptos/code/rpc"
 import { Trust } from "@leptos/code/trust"
 import {
   ClientError,
@@ -63,6 +64,20 @@ const QUESTION_CANCELLED_FEEDBACK =
 const PERMISSION_REJECTED_FEEDBACK =
   "This non-interactive run cannot ask the user for permission, so the request was rejected. Continue without this action."
 
+const LOAD_MS = 10_000
+const MODELS_MS = 15_000
+const PROVIDER = "leptos"
+/** A folder that was just opened has no plugins yet: their calls are tried until they are there. */
+async function onceLoaded<A>(call: () => Promise<A>): Promise<A> {
+  for (const end = Date.now() + LOAD_MS; ; await Bun.sleep(25)) {
+    try {
+      return await call()
+    } catch (error) {
+      if (Date.now() > end || !String((error as Error)?.message).startsWith("RPC is unavailable")) throw error
+    }
+  }
+}
+
 /**
  * Runs one prompt to completion:
  *
@@ -74,10 +89,9 @@ export async function runNonInteractivePrompt(input: Input) {
   const stream = input.client.event.subscribe({ signal: controller.signal })[Symbol.asyncIterator]()
   if ((await stream.next()).done) throw new Error("Event stream disconnected before prompt admission")
 
-  const { folders } = await input.client
-    .rpc(Trust.Definition)
-    .leftOut({}, { location: input.location })
-    .catch(() => ({ folders: [] }))
+  const { folders } = await onceLoaded(() =>
+    input.client.rpc(Trust.Definition).leftOut({}, { location: input.location }),
+  ).catch(() => ({ folders: [] }))
   if (folders.length)
     UI.println(
       UI.Style.TEXT_WARNING_BOLD + "!",
@@ -85,11 +99,20 @@ export async function runNonInteractivePrompt(input: Input) {
         `this folder's own settings are left out (${folders.flatMap(({ folder, settings }) => settings.map((name) => `${folder}/${name}`)).join(", ")}): open it once with leptos-code to say that you trust it`,
     )
 
+  // (the models of a Leptos come from its server, which takes a moment)
+  if (!input.model || input.model.providerID === PROVIDER)
+    for (const end = Date.now() + MODELS_MS; Date.now() < end; await Bun.sleep(50)) {
+      const { signedIn, problem, models } = await onceLoaded(() =>
+        input.client.rpc(Leptos).status({}, { location: input.location }),
+      )
+      if (!signedIn || problem || models) break
+    }
+
   // The server decides what auto mode allows. What it still asks about is turned down below: nobody is here to answer.
   if (input.auto)
-    await input.client
-      .rpc(Mode.Definition)
-      .set({ sessionID: input.sessionID, auto: true }, { location: input.location })
+    await onceLoaded(() =>
+      input.client.rpc(Mode.Definition).set({ sessionID: input.sessionID, auto: true }, { location: input.location }),
+    )
 
   const messageID = SessionMessage.ID.create()
   const render = renderer(input)
