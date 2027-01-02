@@ -16,9 +16,9 @@ Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0
 
 ## Install
 
-The line above puts one program in `~/.local/bin`: `leptos-code`, or `leptos-code.exe` on Windows. Run it again to update. Those addresses lead to [install.sh](install.sh) and [install.ps1](install.ps1) in this repository.
+The line above puts one program in `~/.local/bin`: `leptos`, or `leptos.exe` on Windows. Run it again to update. Those addresses lead to [install.sh](install.sh) and [install.ps1](install.ps1) in this repository.
 
-Both check the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases), start it once, and install nothing when either goes wrong. They need no administrator rights. On Windows the folder is added to your own PATH, behind what is in it, so `leptos-code` starts in a new window; on Linux and macOS the installer says what to add.
+Both check the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases), start it once, and install nothing when either goes wrong. They need no administrator rights. On Windows the folder is added to your own PATH, behind what is in it, so `leptos` starts in a new window; on Linux and macOS the installer says what to add.
 
 [GitHub Actions](.github/workflows/release.yml) builds the programs from the source of that version. Before a release each one is tested, installed and started on a machine of its kind:
 
@@ -31,19 +31,30 @@ Both check the download against the checksums of the [release](https://github.co
 Not tested: other Linux distributions, WSL and Windows 10. There is no build for Windows on arm64 or for Linux with musl, like Alpine.
 
 ```bash
-leptos-code                            # in the folder of your project; /login asks where your models come from
+leptos                                 # in the folder of your project; /login asks where your models come from
 ```
 
 Or sign in from the shell:
 
 ```bash
-leptos-code login leptos.example.com   # shows a code to type on your Leptos website
-leptos-code login anthropic            # asks for your own API key
+leptos login leptos.example.com   # shows a code to type on your Leptos website
+leptos login anthropic            # asks for your own API key
 ```
 
-If you already signed in with `leptos login`, that is enough: both use `~/.config/leptos/config`. `leptos` is the launcher from before, and the two can stay next to each other. It is the one with `leptos launch`, for other coding agents.
+`leptos update` gets a newer version.
 
-To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code` (`leptos-code.exe` on Windows, where you can also take `.local\bin` out of your PATH), `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
+`leptos` was the name of a launcher with a Node.js program in it. This program takes its place: you stay signed in, `leptos launch` and `leptos update` still work, and it needs neither Node.js nor Python. The sessions of the one before stay in `~/.config/leptos` and don't show in this one. `leptos-code`, the name in v0.1.0, keeps working where it was installed.
+
+## Other coding agents
+
+```bash
+leptos launch                          # a menu of apps, then one of models
+leptos launch claude --model <name>    # what follows -- goes to the app itself
+```
+
+It starts Claude Code, Codex, OpenCode, Pi, OpenClaw, Hermes Agent, DeepSeek Harness, Droid, Mistral Vibe, Mistral Vibe Desktop and Grok on a model of your Leptos. The app has to be installed already. Settings that it changes get a copy beside them, `.bak-leptos`. This is for Linux, macOS and WSL; it doesn't work on Windows itself yet.
+
+To remove it: `leptos service stop`, then delete `~/.local/bin/leptos` (`leptos.exe` on Windows, where you can also take `.local\bin` out of your PATH), `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
 
 ## Your own API key
 
@@ -62,7 +73,7 @@ Everything works with it except `/rc`, which needs the website of a Leptos.
 
 ## What was added
 
-- **Auto mode** (`/auto`, or `leptos-code run --auto`): a check by a model decides what can go ahead, so you are asked much less. It still asks for what is hard to undo, leaves your computer or touches secrets. `/auto model` picks the model that checks.
+- **Auto mode** (`/auto`, or `leptos run --auto`): a check by a model decides what can go ahead, so you are asked much less. It still asks for what is hard to undo, leaves your computer or touches secrets. `/auto model` picks the model that checks.
 - **It asks better in Build.** Looking around in the project is free. Changing files, running programs and files that may hold passwords or keys are asked about. On Linux, commands as administrator ask every time and open the password window of your system (with `pkexec`); elsewhere they are turned down.
 - **Trust.** The settings of a folder (`opencode.json`, `.opencode`) can start programs. They are left out until you said that you trust the folder; `/trust` asks again. They can make the rules for permission stricter, never looser.
 - **`/rc`** puts the session on the website of your Leptos, under Code: read along, send messages and answer questions from any device. The website can stop auto mode and never start it.
@@ -93,7 +104,7 @@ You need [Bun](https://bun.sh) 1.4.4 or newer.
 
 ```bash
 bun install
-packages/cli/bin/leptos-code           # runs from the source
+packages/cli/bin/leptos                # runs from the source
 bun turbo typecheck
 cd packages/leptos && bun test
 ```

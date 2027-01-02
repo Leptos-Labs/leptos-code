@@ -22,7 +22,7 @@ export default Runtime.handler(
         .map((model) => `${model.providerID}/${model.id}`)
         .toSorted((a, b) => a.localeCompare(b))
       if (models.length > 0) process.stdout.write(models.join(EOL) + EOL)
-      else process.stderr.write("No models yet. leptos-code login signs you in to your Leptos, or adds your own API key" + EOL)
+      else process.stderr.write("No models yet. leptos login signs you in to your Leptos, or adds your own API key" + EOL)
     },
     Effect.catchTag("PluginsNotLoadedError", reportPluginsNotLoaded),
   ),

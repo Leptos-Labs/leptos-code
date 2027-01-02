@@ -129,27 +129,27 @@ test("global --server and --standalone flags parse in any position for server-co
 
   const url = "http://127.0.0.1:43210"
   const serverCases: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
-    [["--server", url, "session", "list"], "leptos-code session list"],
-    [["session", "--server", url, "list"], "leptos-code session list"],
-    [["session", "list", "--server", url], "leptos-code session list"],
-    [["session", "--server", url, "delete", "ses_123"], "leptos-code session delete"],
-    [["--server", url, "plugin", "list"], "leptos-code plugin list"],
-    [["plugin", "--server", url, "list"], "leptos-code plugin list"],
-    [["plugin", "list", "--server", url], "leptos-code plugin list"],
-    [["plugin", "--server", url, "check"], "leptos-code plugin check"],
-    [["plugin", "--server", url, "update"], "leptos-code plugin update"],
-    [["--server", url, "mcp", "list"], "leptos-code mcp list"],
-    [["mcp", "--server", url, "list"], "leptos-code mcp list"],
-    [["mcp", "list", "--server", url], "leptos-code mcp list"],
-    [["mcp", "--server", url, "auth", "linear"], "leptos-code mcp auth"],
-    [["mcp", "--server", url, "logout", "linear"], "leptos-code mcp logout"],
-    [["debug", "--server", url, "config"], "leptos-code debug config"],
-    [["debug", "--server", url, "agents"], "leptos-code debug agents"],
-    [["debug", "--server", url, "heap-dump"], "leptos-code debug heap-dump"],
-    [["--server", url, "models"], "leptos-code models"],
-    [["models", "--server", url], "leptos-code models"],
-    [["--server", url, "run", "hello"], "leptos-code run"],
-    [["run", "hello", "--server", url], "leptos-code run"],
+    [["--server", url, "session", "list"], "leptos session list"],
+    [["session", "--server", url, "list"], "leptos session list"],
+    [["session", "list", "--server", url], "leptos session list"],
+    [["session", "--server", url, "delete", "ses_123"], "leptos session delete"],
+    [["--server", url, "plugin", "list"], "leptos plugin list"],
+    [["plugin", "--server", url, "list"], "leptos plugin list"],
+    [["plugin", "list", "--server", url], "leptos plugin list"],
+    [["plugin", "--server", url, "check"], "leptos plugin check"],
+    [["plugin", "--server", url, "update"], "leptos plugin update"],
+    [["--server", url, "mcp", "list"], "leptos mcp list"],
+    [["mcp", "--server", url, "list"], "leptos mcp list"],
+    [["mcp", "list", "--server", url], "leptos mcp list"],
+    [["mcp", "--server", url, "auth", "linear"], "leptos mcp auth"],
+    [["mcp", "--server", url, "logout", "linear"], "leptos mcp logout"],
+    [["debug", "--server", url, "config"], "leptos debug config"],
+    [["debug", "--server", url, "agents"], "leptos debug agents"],
+    [["debug", "--server", url, "heap-dump"], "leptos debug heap-dump"],
+    [["--server", url, "models"], "leptos models"],
+    [["models", "--server", url], "leptos models"],
+    [["--server", url, "run", "hello"], "leptos run"],
+    [["run", "hello", "--server", url], "leptos run"],
   ]
 
   for (const [args, expectedPath] of serverCases) {
@@ -160,7 +160,7 @@ test("global --server and --standalone flags parse in any position for server-co
 
   captured.length = 0
   await runArgs(["session", "--standalone", "list"])
-  expect(captured).toEqual([{ path: "leptos-code session list", server: undefined, standalone: true }])
+  expect(captured).toEqual([{ path: "leptos session list", server: undefined, standalone: true }])
 
   const inferred = [
     ["example.com", "https://example.com"],
@@ -173,7 +173,7 @@ test("global --server and --standalone flags parse in any position for server-co
   for (const [server, expected] of inferred) {
     captured.length = 0
     await runArgs(["--server", server, "session", "list"])
-    expect(captured).toEqual([{ path: "leptos-code session list", server: expected, standalone: false }])
+    expect(captured).toEqual([{ path: "leptos session list", server: expected, standalone: false }])
   }
 
   for (const server of ["ftp://example.com", "exa mple.com"]) {

@@ -19,7 +19,7 @@ export class ModelNotSelectedError extends Schema.TaggedError<ModelNotSelectedEr
   { sessionID: SessionSchema.ID },
 ) {
   override get message() {
-    return "No model is available. Sign in to your Leptos or add your own API key: /login in Leptos Code, or leptos-code login in a terminal"
+    return "No model is available. Sign in to your Leptos or add your own API key: /login in Leptos Code, or leptos login in a terminal"
   }
 }
 

@@ -44,8 +44,8 @@ function Release($what, $make) {
 function Sums($folder) { [IO.File]::WriteAllText("$folder\SHA256SUMS", (Get-FileHash "$folder\$name").Hash.ToLower() + "  $name`n") }
 function Zipped($folder, $text) {
   New-Item -ItemType Directory "$folder\in" | Out-Null
-  & $text "$folder\in\leptos-code.exe"
-  Compress-Archive "$folder\in\leptos-code.exe" "$folder\$name"
+  & $text "$folder\in\leptos.exe"
+  Compress-Archive "$folder\in\leptos.exe" "$folder\$name"
   Sums $folder
 }
 $settings = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
@@ -75,10 +75,10 @@ try {
   }
 
   $bin = [IO.Path]::Combine($home1, '.local', 'bin')
-  $program = Join-Path $bin 'leptos-code.exe'
+  $program = Join-Path $bin 'leptos.exe'
   $got = Install $Out $null
-  Check 'installs in .local\bin' ($got.code -eq 0 -and $got.said.Contains('Installed ') -and (Inside $bin) -eq 'leptos-code.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
-  $ways = [ordered]@{ CMD = "$env:SystemRoot\System32\cmd.exe", '/d /c leptos-code --version'; PowerShell = 'powershell.exe', '-NoProfile -Command "leptos-code --version; exit $LASTEXITCODE"' }
+  Check 'installs in .local\bin' ($got.code -eq 0 -and $got.said.Contains('Installed ') -and (Inside $bin) -eq 'leptos.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
+  $ways = [ordered]@{ CMD = "$env:SystemRoot\System32\cmd.exe", '/d /c leptos --version'; PowerShell = 'powershell.exe', '-NoProfile -Command "leptos --version; exit $LASTEXITCODE"' }
   foreach ($case in @(
     @('with %VARIABLES%', '%USERPROFILE%\x;%NOT_SET%\y;', 'ExpandString', "%USERPROFILE%\x;%NOT_SET%\y;$bin"),
     @('of plain text', 'C:\one;C:\two', 'String', "C:\one;C:\two;$bin"),
@@ -99,22 +99,30 @@ try {
       $window = [Diagnostics.Process]::Start($start)
       $said = $window.StandardOutput.ReadToEnd() + $window.StandardError.ReadToEnd()
       $window.WaitForExit()
-      Check "a Path ${what}: leptos-code starts in a new window of $where" ($window.ExitCode -eq 0 -and $said -match '^leptos-code v\d') "$($window.ExitCode) $said"
+      Check "a Path ${what}: leptos starts in a new window of $where" ($window.ExitCode -eq 0 -and $said -match '^leptos v\d') "$($window.ExitCode) $said"
     }
   }
+  [IO.File]::WriteAllText("$bin\leptos.cmd", "@echo off`r`nset `"LEPTOS_LAUNCHER=%~f0`"`r`necho the one from before`r`n")
+  [IO.File]::WriteAllText("$bin\leptos", "#!/bin/sh`nexport LEPTOS_LAUNCHER LEPTOS_FROM`n")
+  $got = Install $Out $null
+  Check 'the launcher from before makes place for it' ($got.code -eq 0 -and (Inside $bin) -eq 'leptos.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
+  [IO.File]::WriteAllText("$bin\leptos.cmd", "@echo something else`r`n")
+  $got = Install $Out $null
+  Check 'another leptos.cmd is not ours to remove' ($got.code -eq 0 -and (Inside $bin) -eq 'leptos.cmd,leptos.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
+  Remove-Item "$bin\leptos.cmd"
   $version = & $program --version
   Check 'it starts' ($LASTEXITCODE -eq 0 -and $version) "$LASTEXITCODE $version"
   $hash = (Get-FileHash -LiteralPath $program).Hash
   foreach ($one in $damaged, $broken) {
     $got = Install $one $null
-    Check "$(Split-Path -Leaf $one), as an update: the one that was there stays" ($got.code -ne 0 -and (Get-FileHash -LiteralPath $program).Hash -eq $hash -and (Inside $bin) -eq 'leptos-code.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
+    Check "$(Split-Path -Leaf $one), as an update: the one that was there stays" ($got.code -ne 0 -and (Get-FileHash -LiteralPath $program).Hash -eq $hash -and (Inside $bin) -eq 'leptos.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
   }
   $scanner = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(@"
 for (`$until = (Get-Date).AddSeconds(60); (Get-Date) -lt `$until; Start-Sleep -Milliseconds 5) {
   foreach (`$folder in [IO.Directory]::GetDirectories('$bin', '.leptos-code.*')) {
-    try { `$open = [IO.File]::Open("`$folder\leptos-code.exe", 'Open', 'Read', 'Read') } catch { continue }
+    try { `$open = [IO.File]::Open("`$folder\leptos.exe", 'Open', 'Read', 'Read') } catch { continue }
     Start-Sleep 7
-    `$stuck = try { [IO.File]::Move("`$folder\leptos-code.exe", "`$folder\moved.exe"); 'no' } catch { 'yes' }
+    `$stuck = try { [IO.File]::Move("`$folder\leptos.exe", "`$folder\moved.exe"); 'no' } catch { 'yes' }
     `$open.Dispose()
     [IO.File]::WriteAllText('$home1\scanned', `$stuck)
     exit
@@ -125,7 +133,7 @@ for (`$until = (Get-Date).AddSeconds(60); (Get-Date) -lt `$until; Start-Sleep -M
   $got = Install $Out $null
   $scanner.WaitForExit()
   $held = if (Test-Path "$home1\scanned") { [IO.File]::ReadAllText("$home1\scanned") }
-  Check 'a virus scanner that has the new program open: it waits for that' ($held -eq 'yes' -and $got.code -eq 0 -and (Inside $bin) -eq 'leptos-code.exe') "held: $held, $($got.code) $($got.said) [$(Inside $bin)]"
+  Check 'a virus scanner that has the new program open: it waits for that' ($held -eq 'yes' -and $got.code -eq 0 -and (Inside $bin) -eq 'leptos.exe') "held: $held, $($got.code) $($got.said) [$(Inside $bin)]"
   $running = New-Object Diagnostics.Process
   $running.StartInfo = New-Object Diagnostics.ProcessStartInfo $program, 'acp' -Property @{ UseShellExecute = $false; RedirectStandardInput = $true; RedirectStandardOutput = $true; RedirectStandardError = $true }
   $running.Start() | Out-Null
@@ -134,10 +142,10 @@ for (`$until = (Get-Date).AddSeconds(60); (Get-Date) -lt `$until; Start-Sleep -M
   Check 'an update while it runs' ($got.code -eq 0 -and -not $running.HasExited -and (& $program --version) -eq $version) "$($got.code) running: $(-not $running.HasExited) $($got.said)"
   $running.Kill(); $running.WaitForExit(); Start-Sleep 1
   $got = Install $Out $null
-  Check 'the next one removes what was left of it' ($got.code -eq 0 -and (Inside $bin) -eq 'leptos-code.exe') "[$(Inside $bin)] $($got.said)"
+  Check 'the next one removes what was left of it' ($got.code -eq 0 -and (Inside $bin) -eq 'leptos.exe') "[$(Inside $bin)] $($got.said)"
   $ErrorActionPreference = 'Continue'
   $said = & $program run hello 2>&1 | Out-String
-  Check 'without a sign-in it says how' ($said.Contains('leptos-code login')) $said
+  Check 'without a sign-in it says how' ($said.Contains('leptos login')) $said
 } catch { $script:failed++; Say "FAIL $_ $($_.ScriptStackTrace)" }
 Say $(if ($script:failed) { "$script:failed failed" } else { 'all passed' })
 exit $script:failed

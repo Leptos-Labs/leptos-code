@@ -20,7 +20,7 @@
   if ($processor -ne 'AMD64') { Stop-Install "there is no build for Windows on a processor of the kind $processor, only for x64" }
 
   $name = 'leptos-code-windows-x64.zip'
-  $program = [IO.Path]::Combine($bin, 'leptos-code.exe')
+  $program = [IO.Path]::Combine($bin, 'leptos.exe')
   $temp = [IO.Path]::Combine($bin, '.leptos-code.' + [Guid]::NewGuid().ToString('N'))
   $protocols = [Net.ServicePointManager]::SecurityProtocol
   [IO.Directory]::CreateDirectory($temp) | Out-Null
@@ -40,9 +40,9 @@
     if (-not $line -or $line.Substring(0, 64) -cne $got) { Stop-Install 'the download is damaged (its checksum is wrong), so nothing was installed' }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $new = [IO.Path]::Combine($temp, 'leptos-code.exe')
+    $new = [IO.Path]::Combine($temp, 'leptos.exe')
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
-    try { [IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry('leptos-code.exe'), $new) } finally { $archive.Dispose() }
+    try { [IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry('leptos.exe'), $new) } finally { $archive.Dispose() }
     $version = $null
     try { $version = & $new --version } catch {}
     if (-not $version -or $LASTEXITCODE -ne 0) { Stop-Install "it doesn't run on this computer, so nothing was installed" }
@@ -58,6 +58,11 @@
       Stop-Install "another program has the download open, so nothing was installed. Try again in a moment"
     }
     if ($isUpdate) { try { [IO.File]::Delete($old) } catch {} }
+    # (the launcher from before had this name too, and Git Bash would start that one)
+    foreach ($before in 'leptos.cmd', 'leptos') {
+      $file = [IO.Path]::Combine($bin, $before)
+      if ([IO.File]::Exists($file) -and [IO.File]::ReadAllText($file).Contains('LEPTOS_LAUNCHER')) { [IO.File]::Delete($file) }
+    }
   } finally {
     [Net.ServicePointManager]::SecurityProtocol = $protocols
     try { [IO.Directory]::Delete($temp, $true) } catch {}
@@ -75,6 +80,6 @@
     [Environment]::SetEnvironmentVariable('LEPTOS_CODE_PATH_CHANGED', $null, 'User')
     Write-Host 'Added that folder to your Path'
   }
-  Write-Host "`nOpen a new window, go to the folder of a project and run: leptos-code"
+  Write-Host "`nOpen a new window, go to the folder of a project and run: leptos"
   Write-Host 'The first time, /login asks where your models come from: a Leptos, or your own API key.'
 }

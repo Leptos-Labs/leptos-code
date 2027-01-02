@@ -329,10 +329,10 @@ test.skipIf(process.platform !== "win32")("port owner remedy names the Leptos Co
   expect(PortOwner.remedy("PID 20788")).toContain("taskkill /PID 20788 /F")
   expect(PortOwner.remedy(undefined)).toContain("opencode-cli.exe or bun.exe in Task Manager")
   expect(PortOwner.remedy("PID 4 (System)")).toBe(
-    "Configure another port with `leptos-code service set port <port>` and start the service again.",
+    "Configure another port with `leptos service set port <port>` and start the service again.",
   )
   for (const owner of [undefined, "PID 20788", "PID 20788 (opencode-cli.exe)", "PID 20788 (bun.exe)"])
-    expect(PortOwner.remedy(owner)).toContain("leptos-code service set port <port>")
+    expect(PortOwner.remedy(owner)).toContain("leptos service set port <port>")
 })
 
 test("port owner is unknown for a free port", async () => {

@@ -2,8 +2,8 @@
 
 Leptos Code is built on OpenCode V2 and is configured the same way, so its documentation
 applies, except: the models come from the user's own Leptos server or from a provider they
-gave an API key for (`/login`, `leptos-code login`), so there is no `/connect`, no `providers` setting, no web interface
-and no `upgrade`; and the global folders are `~/.config/leptos-code`,
+gave an API key for (`/login`, `leptos login`), so there is no `/connect`, no `providers` setting, no web interface
+and no `upgrade` (`leptos update` does that); and the global folders are `~/.config/leptos-code`,
 `~/.local/share/leptos-code` and so on instead of `opencode`.
 
 This is an index of the core concepts. Before answering a question or
@@ -78,7 +78,7 @@ opencode mcp list
 
 Remote servers use OAuth by default. If `mcp list` shows a server needs auth,
 tell the user to run `/mcps`, select it, and sign in. Do not run
-`leptos-code mcp auth` through the shell tool (its interactive auth link can be
+`leptos mcp auth` through the shell tool (its interactive auth link can be
 hidden). Report the server as awaiting sign-in until status confirms connected.
 
 Do not ask for or store an API key when OAuth is supported. For header-based
@@ -131,7 +131,7 @@ guides.
 First determine whether the problem is in the client, shared server, or one
 project:
 
-- Check `leptos-code service status`.
+- Check `leptos service status`.
 - Run `opencode --standalone` (private server) to isolate shared-service issues.
 - Inspect `~/.local/share/leptos-code/log/opencode.log` (`role=cli` for client
   startup, `role=server` for sessions, providers, plugins, permissions, tools).

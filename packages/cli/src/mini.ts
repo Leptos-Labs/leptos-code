@@ -183,7 +183,7 @@ export async function resolveMiniTarget<A>(input: {
 }
 
 export function validateMiniTerminal() {
-  if (!process.stdout.isTTY) fail("leptos-code mini requires a TTY stdout")
+  if (!process.stdout.isTTY) fail("leptos mini requires a TTY stdout")
 }
 
 /** @internal Exported for testing. */

@@ -136,14 +136,14 @@ export function make(input: {
     initialize: Effect.fnUntraced(function* (params) {
       yield* Ref.set(input.capabilities, ACPCapabilities.parse(params.clientCapabilities))
       const authMethod: AuthMethod = {
-        description: "Run `leptos-code login` in the terminal",
+        description: "Run `leptos login` in the terminal",
         name: "Sign in, or add an API key",
         id: AuthMethodID,
         ...(params.clientCapabilities?.auth?.terminal ? { type: "terminal" as const, args: ["--login"] } : {}),
       }
       if (params.clientCapabilities?._meta?.["terminal-auth"] === true) {
         authMethod._meta = {
-          "terminal-auth": { command: "leptos-code", args: ["login"], label: "Leptos Code sign-in" },
+          "terminal-auth": { command: "leptos", args: ["login"], label: "Leptos Code sign-in" },
         }
       }
       return {

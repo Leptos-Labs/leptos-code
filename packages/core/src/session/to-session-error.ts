@@ -41,7 +41,7 @@ const BUDGET_LIMIT_MESSAGE = "Workspace usage limit reached. Model use is paused
 const MODEL_BUDGET_LIMIT_MESSAGE = "You've reached the spend limit for this model. Switch models to keep going."
 const CERTIFICATE_HINT =
   "\n\nIf this certificate is trusted elsewhere, the Leptos Code background service may have started before it changed. " +
-  "Set the CA with `leptos-code service set env NODE_EXTRA_CA_CERTS <pem>`, then run `leptos-code service restart`."
+  "Set the CA with `leptos service set env NODE_EXTRA_CA_CERTS <pem>`, then run `leptos service restart`."
 
 // Keep the typed cause available to the runner while showing the note before the resolved failure.
 export class ToolFailureWithNote extends ToolFailure {

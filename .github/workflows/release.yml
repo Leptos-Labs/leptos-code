@@ -45,7 +45,7 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           mkdir out
-          tar -czf "out/leptos-code-$TARGET.tar.gz" -C "packages/cli/dist/cli-$TARGET/bin" leptos-code
+          tar -czf "out/leptos-code-$TARGET.tar.gz" -C "packages/cli/dist/cli-$TARGET/bin" leptos
           cd out
           shasum -a 256 -- *.tar.gz | tee SHA256SUMS
           # (this machine picks its own build, so the one for old processors is only unpacked and started)
@@ -54,14 +54,14 @@ jobs:
           else
             LEPTOS_CODE_FROM="file://$PWD" LEPTOS_CODE_BIN="$PWD/../bin" /bin/bash ../install.sh
           fi
-          cd .. && bin/leptos-code --version
-          HOME=$(mktemp -d) bin/leptos-code run hello 2>&1 | tee run.txt || true
-          grep -q 'leptos-code login' run.txt
+          cd .. && bin/leptos --version
+          HOME=$(mktemp -d) bin/leptos run hello 2>&1 | tee run.txt || true
+          grep -q 'leptos login' run.txt
       - name: Pack for Windows
         if: runner.os == 'Windows'
         run: |
           mkdir out
-          (cd "packages/cli/dist/cli-$TARGET/bin" && 7z a -bso0 "../../../../../out/leptos-code-$TARGET.zip" leptos-code.exe)
+          (cd "packages/cli/dist/cli-$TARGET/bin" && 7z a -bso0 "../../../../../out/leptos-code-$TARGET.zip" leptos.exe)
           cd out && sha256sum -- *.zip | tee SHA256SUMS
       - name: Install it in Windows PowerShell, as a user without administrator rights
         if: runner.os == 'Windows'
@@ -75,7 +75,7 @@ jobs:
           $env:LEPTOS_CODE_BIN = "$PWD\bin"
           Get-Content -Raw install.ps1 | Invoke-Expression
       - name: What the installed program asks about, and what it leaves alone
-        run: bun packages/leptos/script/try-installed.ts bin/leptos-code
+        run: bun packages/leptos/script/try-installed.ts bin/leptos
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.target }}

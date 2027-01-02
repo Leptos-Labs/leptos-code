@@ -102,7 +102,7 @@ export async function runNonInteractivePrompt(input: Input) {
     UI.println(
       UI.Style.TEXT_WARNING_BOLD + "!",
       UI.Style.TEXT_NORMAL +
-        `this folder's own settings are left out (${folders.flatMap(({ folder, settings }) => settings.map((name) => `${folder}/${name}`)).join(", ")}): open it once with leptos-code to say that you trust it`,
+        `this folder's own settings are left out (${folders.flatMap(({ folder, settings }) => settings.map((name) => `${folder}/${name}`)).join(", ")}): open it once with leptos to say that you trust it`,
     )
 
   if (!input.model || input.model.providerID === PROVIDER) await waitForLeptosModels(input)

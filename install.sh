@@ -41,16 +41,18 @@ main() {
   want=$(awk -v n="$name" '$2 == n { print $1 }' "$tmp/sums")
   if command -v sha256sum >/dev/null; then got=$(sha256sum "$tmp/$name"); else got=$(shasum -a 256 "$tmp/$name"); fi
   [[ -n $want && ${got%% *} == "$want" ]] || die "the download is damaged (its checksum is wrong), so nothing was installed"
-  tar -xzf "$tmp/$name" -C "$tmp" leptos-code
-  got=$("$tmp/leptos-code" --version) || die "it doesn't run on this computer, so nothing was installed"
-  mv -f -- "$tmp/leptos-code" "$bin/leptos-code"
+  tar -xzf "$tmp/$name" -C "$tmp"
+  [[ -e $tmp/leptos ]] || mv -- "$tmp/leptos-code" "$tmp/leptos" # (its name in v0.1.0)
+  got=$("$tmp/leptos" --version) || die "it doesn't run on this computer, so nothing was installed"
+  mv -f -- "$tmp/leptos" "$bin/leptos"
+  [[ ! -e $bin/leptos-code ]] || ln -sf leptos "$bin/leptos-code" # (who knows it by that name keeps it)
 
   printf 'Installed %s in %s\n' "$got" "$bin"
   if [[ :$PATH: != *":$bin:"* ]]; then
     case ${SHELL##*/} in zsh) rc=.zshrc;; bash) rc=.bashrc;; *) rc=.profile;; esac
     printf '\n%s is not in your PATH yet. Add it, then open a new terminal:\n  echo '\''export PATH="%s:$PATH"'\'' >> ~/%s\n' "$bin" "$bin" "$rc"
   fi
-  printf '\nStart it in the folder of a project with: leptos-code\nThe first time, /login asks where your models come from: a Leptos, or your own API key.\n'
+  printf '\nStart it in the folder of a project with: leptos\nThe first time, /login asks where your models come from: a Leptos, or your own API key.\n'
 }
 
 main
