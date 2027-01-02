@@ -2,6 +2,7 @@ import { define } from "@opencode/plugin/effect/plugin"
 import { Model } from "@opencode/schema/model"
 import { Effect, Schedule } from "effect"
 import { Leptos } from "./rpc.js"
+import { Launch } from "./launch.js"
 import { SignIn } from "./signin.js"
 
 export const PROVIDER = "leptos"
@@ -111,7 +112,7 @@ export const LeptosPlugin = define({
             }
           }),
         stopSignIn: () => Effect.sync(() => (signingIn?.abort(), {})),
-        signOut: () => Effect.sync(() => (SignIn.forget(), tellAll(), {})),
+        signOut: () => Effect.sync(() => (SignIn.forget(), Launch.forgetKey(), tellAll(), {})),
       })
       .pipe(Effect.orDie)
   }),

@@ -1,5 +1,6 @@
 import { Argument, Flag, GlobalFlag } from "effect/cli"
 import { Schema } from "effect"
+import { Launch } from "@leptos/code/launch"
 import { CliFlag } from "../framework/flag"
 import { Spec } from "../framework/spec"
 import { inferServerURL, parseServerURL } from "../services/service-urls"
@@ -52,7 +53,7 @@ const PermissionParams = {
   ),
 }
 
-const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "leptos-code", {
+const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "leptos", {
   description: "Leptos Code: a coding agent in your terminal, with the models of your own Leptos or your own API key",
   params: {
     ...ServerParams,
@@ -157,6 +158,30 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         ),
       },
     }),
+    Spec.make("launch", {
+      description: "Start another coding agent, like Claude Code or Codex, on a model of your Leptos",
+      params: {
+        app: Argument.String("app").pipe(
+          Argument.withDescription(`${Object.keys(Launch.APPS).join(", ")}. Without it: a menu`),
+          Argument.optional,
+        ),
+        model: Flag.String("model").pipe(
+          Flag.withAlias("m"),
+          Flag.withDescription("The model, as `leptos models` lists it. Without it: a menu"),
+          Flag.optional,
+        ),
+        yes: Flag.Boolean("yes").pipe(
+          Flag.withAlias("y"),
+          Flag.withDescription("Take the app and the model of last time"),
+          Flag.withDefault(false),
+        ),
+        args: Argument.String("args").pipe(
+          Argument.withDescription("After --: the app's own arguments"),
+          Argument.variadic(),
+        ),
+      },
+    }),
+    Spec.make("update", { description: "Update to the newest version" }),
     Spec.make("mcp", {
       description: "Manage MCP (Model Context Protocol) servers",
       commands: [

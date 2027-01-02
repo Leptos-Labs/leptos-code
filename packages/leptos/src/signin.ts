@@ -48,12 +48,16 @@ export function stamp(env: NodeJS.ProcessEnv = process.env) {
   }
 }
 
-export function save({ url, key }: Account, env: NodeJS.ProcessEnv = process.env) {
+/** What is kept beside the account, like the model that was picked last. */
+export const recall = (name: string, env: NodeJS.ProcessEnv = process.env) => valueOf(linesOf(file(env)), name)
+
+export const save = ({ url, key }: Account, env: NodeJS.ProcessEnv = process.env) => remember({ url, key }, env)
+export function remember(values: Readonly<Record<string, string>>, env: NodeJS.ProcessEnv = process.env) {
   const path = file(env)
-  const rest = linesOf(path).filter((line) => !/^(?:url|key)=/.test(line))
+  const rest = linesOf(path).filter((line) => !(line.slice(0, line.indexOf("=")) in values))
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   const next = `${path}.${process.pid}`
-  writeFileSync(next, `${[`url=${url}`, `key=${key}`, ...rest].join("\n")}\n`, { mode: 0o600 })
+  writeFileSync(next, `${[...Object.entries(values).map(([name, value]) => `${name}=${value}`), ...rest].join("\n")}\n`, { mode: 0o600 })
   chmodSync(next, 0o600)
   renameSync(next, path)
 }

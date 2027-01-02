@@ -44,6 +44,12 @@ if (process.env.OPENCODE_SSH_ASKPASS_PORT) {
   process.exit(await Effect.runPromise(askpass.pipe(Effect.provide(NodeServices.layer))))
 }
 
+// (before anything of this program listens to the keys or the signals: they are for the app)
+if (process.argv[2] === "launch" && !["--help", "-h"].includes(process.argv[3] ?? "")) {
+  const { Launch } = await import("@leptos/code/launch")
+  process.exit(await Launch.launch(process.argv.slice(3)))
+}
+
 let terminated = false
 
 // `service set <key> <value>` and `service set env <name> <value>` carry secrets such as the password or a provider
@@ -72,6 +78,8 @@ const Handlers = Runtime.handlers(Commands, {
   api: () => import("./commands/handlers/api"),
   login: () => import("./commands/handlers/login"),
   logout: () => import("./commands/handlers/logout"),
+  launch: () => import("./commands/handlers/launch"),
+  update: () => import("./commands/handlers/update"),
   debug: {
     agents: () => import("./commands/handlers/debug/agents"),
     config: () => import("./commands/handlers/debug/config"),

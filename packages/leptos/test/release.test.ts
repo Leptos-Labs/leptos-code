@@ -30,7 +30,7 @@ describe.skipIf(process.platform === "win32")("a release has every file that the
     whole = check(programs)
   })
   test("all of them there: good", () => {
-    expect(whole.said.match(/^there: .*/gm)).toEqual(["SHA256SUMS", ...programs].map((name) => `there: ${name}`))
+    expect(whole.said.split("\n").filter((line) => line.startsWith("there: "))).toEqual(["SHA256SUMS", ...programs].map((name) => `there: ${name}`))
     expect(whole.ok).toBe(true)
   })
   test.each(programs)("without %s: refused", (name) => {

@@ -1,4 +1,5 @@
 import { OwnKeys } from "@leptos/code/own-keys"
+import { Launch } from "@leptos/code/launch"
 import { SignIn } from "@leptos/code/signin"
 import { Effect, Option } from "effect"
 import { Commands } from "../commands"
@@ -19,6 +20,7 @@ export default Runtime.handler(
     const where = Option.getOrUndefined(input.provider)
     if (where === undefined) {
       SignIn.forget()
+      Launch.forgetKey()
       process.stdout.write("Signed out of Leptos\n")
       return
     }
