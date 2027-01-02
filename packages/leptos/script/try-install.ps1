@@ -48,6 +48,9 @@ function Zipped($folder, $text) {
   Compress-Archive "$folder\in\leptos-code.exe" "$folder\$name"
   Sums $folder
 }
+$settings = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+function PathNow { @{ value = $settings.GetValue('Path', $null, 'DoNotExpandEnvironmentNames'); kind = $(if ($null -ne $settings.GetValue('Path')) { "$($settings.GetValueKind('Path'))" }) } }
+function SetPath($value, $kind) { if ($null -eq $value) { $settings.DeleteValue('Path', $false) } else { $settings.SetValue('Path', $value, $kind) } }
 function Inside($folder) { if (Test-Path -LiteralPath $folder) { @(Get-ChildItem -Force -LiteralPath $folder | ForEach-Object Name) -join ',' } }
 
 try {
@@ -75,7 +78,30 @@ try {
   $program = Join-Path $bin 'leptos-code.exe'
   $got = Install $Out $null
   Check 'installs in .local\bin' ($got.code -eq 0 -and $got.said.Contains('Installed ') -and (Inside $bin) -eq 'leptos-code.exe') "$($got.code) $($got.said) [$(Inside $bin)]"
-  Check 'says how to add it to the Path, and leaves the Path alone' ($got.said.Contains('is not in your Path yet') -and "$([Environment]::GetEnvironmentVariable('Path', 'User'))" -notmatch 'local.bin') $got.said
+  $ways = [ordered]@{ CMD = "$env:SystemRoot\System32\cmd.exe", '/d /c leptos-code --version'; PowerShell = 'powershell.exe', '-NoProfile -Command "leptos-code --version; exit $LASTEXITCODE"' }
+  foreach ($case in @(
+    @('with %VARIABLES%', '%USERPROFILE%\x;%NOT_SET%\y;', 'ExpandString', "%USERPROFILE%\x;%NOT_SET%\y;$bin"),
+    @('of plain text', 'C:\one;C:\two', 'String', "C:\one;C:\two;$bin"),
+    @('that is empty', '', 'ExpandString', $bin),
+    @('that is not there', $null, 'ExpandString', $bin),
+    @('with the folder in it', '%USERPROFILE%\.local\bin\;C:\two', 'ExpandString', '%USERPROFILE%\.local\bin\;C:\two')
+  )) {
+    $what, $value, $kind, $right = $case
+    SetPath $value $kind
+    foreach ($time in '', ', a second time') {
+      $got = Install $Out $null
+      $now = PathNow
+      Check "a Path $what${time}: the folder is in it once, and the rest stays as it was" ($got.code -eq 0 -and $now.value -ceq $right -and $now.kind -eq $kind) "$($got.code) $($now.kind) $($now.value) $($got.said)"
+    }
+    foreach ($where in $ways.Keys) {
+      $start = New-Object Diagnostics.ProcessStartInfo $ways[$where][0], $ways[$where][1] -Property @{ UseShellExecute = $false; RedirectStandardOutput = $true; RedirectStandardError = $true }
+      $start.EnvironmentVariables['Path'] = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+      $window = [Diagnostics.Process]::Start($start)
+      $said = $window.StandardOutput.ReadToEnd() + $window.StandardError.ReadToEnd()
+      $window.WaitForExit()
+      Check "a Path ${what}: leptos-code starts in a new window of $where" ($window.ExitCode -eq 0 -and $said -match '^leptos-code v\d') "$($window.ExitCode) $said"
+    }
+  }
   $version = & $program --version
   Check 'it starts' ($LASTEXITCODE -eq 0 -and $version) "$LASTEXITCODE $version"
   $hash = (Get-FileHash -LiteralPath $program).Hash
