@@ -18,7 +18,7 @@ Leptos Code is a fork of [OpenCode](https://github.com/anomalyco/opencode) 2.7.0
 
 The line above puts one program in `~/.local/bin`: `leptos-code`, or `leptos-code.exe` on Windows. Run it again to update. Those addresses lead to [install.sh](install.sh) and [install.ps1](install.ps1) in this repository.
 
-Both check the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases), start it once, and install nothing when either goes wrong. They need no administrator rights and don't change your PATH: they say what to add. A system that a release has no program for can't be installed yet; v0.1.0 has only Linux on x64.
+Both check the download against the checksums of the [release](https://github.com/Leptos-Labs/leptos-code/releases), start it once, and install nothing when either goes wrong. They need no administrator rights. On Windows the folder is added to your own PATH, behind what is in it, so `leptos-code` starts in a new window; on Linux and macOS the installer says what to add.
 
 [GitHub Actions](.github/workflows/release.yml) builds the programs from the source of that version. Before a release each one is tested, installed and started on a machine of its kind:
 
@@ -41,9 +41,9 @@ leptos-code login leptos.example.com   # shows a code to type on your Leptos web
 leptos-code login anthropic            # asks for your own API key
 ```
 
-If you already signed in with `leptos login`, that is enough: both use `~/.config/leptos/config`.
+If you already signed in with `leptos login`, that is enough: both use `~/.config/leptos/config`. `leptos` is the launcher from before, and the two can stay next to each other. It is the one with `leptos launch`, for other coding agents.
 
-To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code` (`leptos-code.exe` on Windows), `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
+To remove it: `leptos-code service stop`, then delete `~/.local/bin/leptos-code` (`leptos-code.exe` on Windows, where you can also take `.local\bin` out of your PATH), `~/.config/leptos-code`, `~/.local/share/leptos-code`, `~/.local/state/leptos-code` and `~/.cache/leptos-code`. Your sessions are in the second one.
 
 ## Your own API key
 
@@ -106,7 +106,9 @@ bun run --cwd packages/cli build --single --skip-install
 
 The build downloads ripgrep, which searches in files, to put it in the program. With `--skip-ripgrep` it uses the `rg` of your computer.
 
-A release: raise the version in `packages/leptos/package.json`, commit, and push a tag with that version, like `v0.1.0`.
+A release: raise the version in `packages/leptos/package.json`, commit, and push a tag with that version, like `v0.1.0`. Without a program for every system that the installers can ask for, no release is made. Starting the workflow by hand does all of it but the release.
+
+`install.sh` and `install.ps1` on leptos.nl are the ones on `main`: a change to them is live when it is pushed.
 
 `git diff upstream main` shows everything that was changed. To take over a new OpenCode version, commit it on the `upstream` branch and merge that into `main`.
 
