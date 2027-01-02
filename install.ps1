@@ -64,10 +64,17 @@
   }
 
   Write-Host "Installed $version in $bin"
-  if (($env:Path -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $bin.TrimEnd('\')) {
-    Write-Host "`n$bin is not in your Path yet. Search in the Start menu for 'Edit environment variables for your account',"
-    Write-Host "open Path there, add that folder, and open a new window."
+  # (the registry itself: [Environment] would fill in the %VARIABLES% of a Path, and change its type)
+  $settings = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+  $path = [string]$settings.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  $known = "$([Environment]::GetEnvironmentVariable('Path', 'Machine'));$path" -split ';' | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') }
+  if ($known -notcontains $bin.TrimEnd('\')) {
+    $kind = if ($path) { $settings.GetValueKind('Path') } else { 'ExpandString' }
+    $settings.SetValue('Path', ((@($path.TrimEnd(';'), $bin) | Where-Object { $_ }) -join ';'), $kind)
+    # (removing a variable that isn't there tells Windows that Path changed)
+    [Environment]::SetEnvironmentVariable('LEPTOS_CODE_PATH_CHANGED', $null, 'User')
+    Write-Host 'Added that folder to your Path'
   }
-  Write-Host "`nStart it in the folder of a project with: leptos-code"
+  Write-Host "`nOpen a new window, go to the folder of a project and run: leptos-code"
   Write-Host 'The first time, /login asks where your models come from: a Leptos, or your own API key.'
 }
