@@ -85,9 +85,31 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+  # (also when it is started by hand, so that a file that is missing shows before there is a tag)
+  complete:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - name: Every file that install.sh and install.ps1 can ask for
+        run: |
+          (cd out && sha256sum -- *.tar.gz *.zip | tee SHA256SUMS)
+          packages/leptos/script/check-release.sh out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          path: out/SHA256SUMS
+          if-no-files-found: error
+
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: complete
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,6 +126,7 @@ jobs:
           merge-multiple: true
       - run: |
           [[ $TAG == "v$(jq -r .version packages/leptos/package.json)" ]]
-          cd out && sha256sum -- *.tar.gz *.zip | tee SHA256SUMS
+          packages/leptos/script/check-release.sh out
+          cd out
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Leptos Code $TAG" \
             --notes "Install or update: \`curl -fsSL https://leptos.nl/install.sh | bash\`, or on Windows \`powershell -c \"irm https://leptos.nl/install.ps1 | iex\"\`" -- *
